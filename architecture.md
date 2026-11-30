@@ -35,3 +35,14 @@ Changelog entry generation (`scripts/release/changelogEntry.mjs`):
 (release-please, changesets, lerna's conventional-commits mode) can't produce the existing changelog format.
 Commit messages alone aren't enough for good release notes, so the generated entry is a suggestion reviewed in the release PR.
 PR titles are linted (`pr-title.yml`) since squash-merged PR titles are the commits the entry is generated from.
+
+## Type checking: Flow → TypeScript (in progress)
+
+Source was typed with Flow, while consumers get hand-written `types/index.d.ts` files checked by `types/index.test-d.ts(x)`.
+The packages are being migrated to TypeScript one at a time, bottom-up along the internal dependency graph: [plans/flow-to-ts.md](./plans/flow-to-ts.md).
+
+- Babel still compiles (`@babel/preset-typescript`); `tsc -b` (project references) only type-checks and emits `lib/types/*.d.ts`.
+- Converted packages publish generated declarations; the type tests remain the public-API contract.
+
+**Why**: Flow types were internal only, so every API change was typed twice (Flow + `.d.ts`) with nothing checking that they agree.
+TypeScript removes that duplication, and agent-driven changes work better with it than with Flow.

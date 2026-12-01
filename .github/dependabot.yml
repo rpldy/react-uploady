@@ -7,6 +7,7 @@ updates:
     open-pull-requests-limit: 10
     cooldown:
       default-days: 7
+    labels: [ ]
       
   - package-ecosystem: "npm"
     directory: "/.github"
@@ -15,6 +16,7 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
+    labels: [ ]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -23,3 +25,6 @@ updates:
     open-pull-requests-limit: 10
     cooldown:
       default-days: 7
+    # no labels: each label event re-runs pr.yml with all jobs skipped,
+    # which masks the real run's results (e.g. pnpm minimumReleaseAge failures)
+    labels: [ ]

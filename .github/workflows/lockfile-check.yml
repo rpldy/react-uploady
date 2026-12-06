@@ -1,0 +1,42 @@
+name: Lockfile Check
+
+# Verifies each workspace lockfile installs, incl. pnpm's minimumReleaseAge policy.
+# Kept out of pr.yml on purpose: no `labeled` trigger, so label-only runs
+# (which skip all jobs) can never shadow this check's result on the PR.
+on:
+    pull_request:
+        types:
+            - opened
+            - synchronize
+            - reopened
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    install:
+        name: Lockfile Check (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    -   name: root
+                        dir: .
+                    -   name: .github
+                        dir: ./.github
+        env:
+            # only verifying install; skip the cypress binary download
+            CYPRESS_INSTALL_BINARY: 0
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   name: Install (frozen lockfile)
+                uses: ./.github/actions/prepare
+                with:
+                    with-frozen: true
+                    dir: ${{ matrix.dir }}

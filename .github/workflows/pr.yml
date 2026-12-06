@@ -239,23 +239,6 @@ jobs:
             -   name: lft
                 run: pnpm test:ci
 
-    gh-deps:
-        name: Install .github deps
-        runs-on: ubuntu-latest
-        needs:
-            - workflow-gate
-        if: ${{ needs.workflow-gate.outputs.proceed == 'true' && needs.workflow-gate.outputs.is_label_event != 'true' }}
-        steps:
-            -   name: Checkout
-                uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            # .github is its own workspace (used by deprecate.yml); verify its lockfile
-            # installs (incl. minimumReleaseAge) so bad bumps fail here, not after merge
-            -   name: Prepare
-                uses: ./.github/actions/prepare
-                with:
-                    with-frozen: true
-                    dir: ./.github
-
     unit-test:
         name: Unit-Test (Vitest)
         runs-on: ubuntu-latest

@@ -41,7 +41,7 @@ It versions all packages, builds, publishes to npm, pushes the version commit an
 and creates the GitHub release with the changelog entry as its notes.
 `rc` versions are published with the `next` npm dist-tag and `alpha` versions with `alpha`.
 
-Use `-f dry=true` to stop after the version step without publishing.
+Use `-f dry=true` to check the release: it versions, builds and commits on the runner, but doesn't publish, push or create the GitHub release.
 
 ## 4. Merge the release PR
 

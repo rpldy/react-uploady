@@ -9,7 +9,7 @@ on:
         inputs:
             dry:
                 type: boolean
-                description: dont publish, fail after version
+                description: dry run - version, build and commit locally, but don't publish, push or create the GitHub release
                 required: false
                 default: false
 
@@ -71,7 +71,7 @@ jobs:
                 id: version
                 run: |
                     echo "### Using version: ${{ steps.lerna-args.outputs.VERSION }}" >> $GITHUB_STEP_SUMMARY
-                    pnpm exec lerna version ${{ steps.lerna-args.outputs.VERSION }} --sync-dist-version --force-publish=* --no-push --no-git-tag-version ${{ inputs.dry == false && '--yes' || ''  }}
+                    pnpm exec lerna version ${{ steps.lerna-args.outputs.VERSION }} --sync-dist-version --force-publish=* --no-push --no-git-tag-version --yes
 
             -   name: Set release date
                 run: |
@@ -85,6 +85,7 @@ jobs:
                 run: pnpm bundle:prod
 
             -   name: Authenticate with NPM registry
+                if: ${{ !inputs.dry }}
                 run: echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > ~/.npmrc
                 env:
                     NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -104,6 +105,7 @@ jobs:
 
             -   name: Publish
                 id: publish
+                if: ${{ !inputs.dry }}
                 run: |
                     pnpm exec lerna publish from-package ${{ steps.lerna-args.outputs.PUBLISH }} --no-push --yes
                     echo "## Published: ${{ steps.version-name.outputs.NEW_VERSION }} :rocket:" >> $GITHUB_STEP_SUMMARY
@@ -119,6 +121,7 @@ jobs:
                     git push origin ${{ steps.version-name.outputs.NEW_VERSION }}
 
             -   name: Create GH Release
+                if: ${{ !inputs.dry }}
                 uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
                 with:
                     name: ${{ steps.version-name.outputs.NEW_VERSION }}

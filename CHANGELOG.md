@@ -1,6 +1,55 @@
 # Changelog
 
 
+## 1.13.1 (2026-12-15)
+
+### Bug fixes
+
+- `[upload-drop-zone]` - fix: Drop zone - make `@rpldy/shared` a regular dependency
+- `all` - fix: hide test&umd SB menu items
+- `[upload-drop-zone]` - fix: full screen dropzone in safari not handling upload
+- `[tus-sender]` - fix: remove mock for @rpldy/sender in tusSend-with-chunking test
+- `ci` - fix: upgrade codevoc action
+- `all` - fix: pnpm refuse on sb publish using netlify cli
+- `ci` - fix: pnpm refuse on sb publish using netlify cli
+- `ci` - fix: sb publish - netlify issue with monorepo
+- `ci` - fix: isolate .github pnpm workspace so dependabot updates its own lockfile
+- `[upload-drop-zone]` - fix: support multiple classes in onDragOverClassName
+
+### Docs
+
+- `ci` - docs: Add Buy Me A Coffee sponsorship option
+
+### Internal
+
+- `all` - chore: remove bundle size reporting and migrate to Overweight for val…
+- `all` - chore: Upgrade eslint no async
+- `all` - chore: bump cypress-intercept-formdata from 0.6.0 to 1.0.0
+- `all` - chore: upgrade dev deps
+- `all` - chore: add minimum release age to pnpm workspace
+- `ci` - chore: update GitHub Actions and Dependabot configurations
+- `all` - chore: force e2e on pr with label
+- `all` - chore: upgrade to latest react
+- `ci` - chore: upgrade to overweight 2.0.0
+- `all` - chore: upgrade deps
+- `ci` - chore: upgrade to overweight 2.1.0
+- `all` - chore: upgrade deps
+- `all` - chore: upgrade deps (including flow)
+- `all` - chore: upgrade js-yaml to 4.3.1, 3.15.1 (GHSA-5p4m-2wfm-xmqj)
+- `ci` - ci: add cooldown settings to dependabot configuration
+- `all` - test: prepare test suite for vitest 5
+- `all` - chore: upgrade vitest to v5
+- `ci` - chore: use pnpm 11 for .github deps and fix ESM-only @actions/core imports
+- `all` - chore: update dependencies within semver ranges and patch audit vulne…
+- `all` - ci: lint PR titles with commitlint and allow dependabot scopes
+- `all` - chore: remove unused customAssertLogEntry index option, clearer assertLogPattern index failure
+- `all` - chore: retry storyLog reads and remove sleeps that only guarded them
+- `all` - ci: semi-automated release with generated changelog entry
+- `ci` - ci: surface dependabot install failures on PRs
+- `ci` - ci: add Lockfile Check workflow that label events can't mask
+- `all` - upgrade dev deps
+
+
 ## 1.13.0 (2025-11-26)
 
 ### Features

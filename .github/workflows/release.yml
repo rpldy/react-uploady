@@ -15,6 +15,7 @@ on:
 
 permissions:
     contents: write
+    id-token: write # npm trusted publishing (OIDC)
 
 defaults:
     run:
@@ -83,12 +84,6 @@ jobs:
 
             -   name: Bundle source
                 run: pnpm bundle:prod
-
-            -   name: Authenticate with NPM registry
-                if: ${{ !inputs.dry }}
-                run: echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > ~/.npmrc
-                env:
-                    NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
             -   name: Extract version changelog
                 id: version-log

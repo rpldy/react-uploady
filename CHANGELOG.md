@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 1.13.1 (2026-12-15)
+
+### Bug fixes
+
+- `[upload-drop-zone]` - fix: make `@rpldy/shared` a regular dependency
+- `[upload-drop-zone]` - fix: full screen dropzone in safari not handling upload
+- `[upload-drop-zone]` - fix: support multiple classes in onDragOverClassName
+
 ## 1.13.0 (2025-11-26)
 
 ### Features

@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
+  "version": "1.13.1",
   "name": "@rpldy/tus-uploady",
   "description": "wrapper&context component to expose and provide react-uploady functionality with TUS protocol support",
   "author": "yoav niran (https://github.com/yoavniran)",
@@ -11,8 +11,8 @@
   "homepage": "https://react-uploady.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yoavniran/react-uploady.git",
-    "directory": "packages/tus-uploady"
+    "url": "https://github.com/rpldy/react-uploady.git",
+    "directory": "packages/ui/tus-uploady"
   },
   "funding": {
     "type": "opencollective",

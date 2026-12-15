@@ -41,7 +41,11 @@ It versions all packages, builds, publishes to npm, pushes the version commit an
 and creates the GitHub release with the changelog entry as its notes.
 `rc` versions are published with the `next` npm dist-tag and `alpha` versions with `alpha`.
 
-Use `-f dry=true` to stop after the version step without publishing.
+Use `-f dry=true` to check the release: it versions, builds and commits on the runner, but doesn't publish, push or create the GitHub release.
+
+npm auth uses [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no token): each package on npmjs.com trusts
+repo `rpldy/react-uploady`, workflow `release.yml`, environment `Release`. A new package must be published once by hand
+and get the same trusted publisher before the workflow can publish it. A package without one fails with `E404 Not found`.
 
 ## 4. Merge the release PR
 

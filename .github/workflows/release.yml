@@ -9,12 +9,13 @@ on:
         inputs:
             dry:
                 type: boolean
-                description: dont publish, fail after version
+                description: dry run - version, build and commit locally, but don't publish, push or create the GitHub release
                 required: false
                 default: false
 
 permissions:
     contents: write
+    id-token: write # npm trusted publishing (OIDC)
 
 defaults:
     run:
@@ -71,7 +72,7 @@ jobs:
                 id: version
                 run: |
                     echo "### Using version: ${{ steps.lerna-args.outputs.VERSION }}" >> $GITHUB_STEP_SUMMARY
-                    lerna version ${{ steps.lerna-args.outputs.VERSION }} --sync-dist-version --force-publish=* --no-push --no-git-tag-version ${{ inputs.dry == false && '--yes' || ''  }}
+                    pnpm exec lerna version ${{ steps.lerna-args.outputs.VERSION }} --sync-dist-version --force-publish=* --no-push --no-git-tag-version --yes
 
             -   name: Set release date
                 run: |
@@ -83,11 +84,6 @@ jobs:
 
             -   name: Bundle source
                 run: pnpm bundle:prod
-
-            -   name: Authenticate with NPM registry
-                run: echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > ~/.npmrc
-                env:
-                    NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
             -   name: Extract version changelog
                 id: version-log
@@ -104,8 +100,9 @@ jobs:
 
             -   name: Publish
                 id: publish
+                if: ${{ !inputs.dry }}
                 run: |
-                    lerna publish from-package ${{ steps.lerna-args.outputs.PUBLISH }} --no-push --yes
+                    pnpm exec lerna publish from-package ${{ steps.lerna-args.outputs.PUBLISH }} --no-push --yes
                     echo "## Published: ${{ steps.version-name.outputs.NEW_VERSION }} :rocket:" >> $GITHUB_STEP_SUMMARY
                     echo "$VERSION_LOG" >> $GITHUB_STEP_SUMMARY
                 env:
@@ -119,6 +116,7 @@ jobs:
                     git push origin ${{ steps.version-name.outputs.NEW_VERSION }}
 
             -   name: Create GH Release
+                if: ${{ !inputs.dry }}
                 uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
                 with:
                     name: ${{ steps.version-name.outputs.NEW_VERSION }}

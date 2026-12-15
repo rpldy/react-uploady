@@ -71,7 +71,7 @@ jobs:
                 id: version
                 run: |
                     echo "### Using version: ${{ steps.lerna-args.outputs.VERSION }}" >> $GITHUB_STEP_SUMMARY
-                    lerna version ${{ steps.lerna-args.outputs.VERSION }} --sync-dist-version --force-publish=* --no-push --no-git-tag-version ${{ inputs.dry == false && '--yes' || ''  }}
+                    pnpm exec lerna version ${{ steps.lerna-args.outputs.VERSION }} --sync-dist-version --force-publish=* --no-push --no-git-tag-version ${{ inputs.dry == false && '--yes' || ''  }}
 
             -   name: Set release date
                 run: |
@@ -105,7 +105,7 @@ jobs:
             -   name: Publish
                 id: publish
                 run: |
-                    lerna publish from-package ${{ steps.lerna-args.outputs.PUBLISH }} --no-push --yes
+                    pnpm exec lerna publish from-package ${{ steps.lerna-args.outputs.PUBLISH }} --no-push --yes
                     echo "## Published: ${{ steps.version-name.outputs.NEW_VERSION }} :rocket:" >> $GITHUB_STEP_SUMMARY
                     echo "$VERSION_LOG" >> $GITHUB_STEP_SUMMARY
                 env:

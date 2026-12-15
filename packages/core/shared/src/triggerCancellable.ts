@@ -1,4 +1,3 @@
-// @flow
 import type { Trigger, TriggerCancellableOutcome } from "./types";
 
 const triggerCancellable = (trigger: Trigger<unknown>, event?: string, ...args: unknown[]): TriggerCancellableOutcome => {

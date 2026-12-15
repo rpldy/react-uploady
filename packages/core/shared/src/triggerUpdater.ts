@@ -1,12 +1,11 @@
-// @flow
 import { isEmpty } from "./utils";
 import type { Trigger, Updater } from "./types";
 
-type Outcome<T> = Promise<?T> | Updater<?T>;
+type Outcome<T> = Promise<T | null | undefined> | Updater<T>;
 
 const triggerUpdater = <T>(trigger: Trigger<T>, event?: string, ...args: unknown[]): Outcome<T> => {
-    const doTrigger = (event: string, ...args: unknown[]): Promise<?T> => new Promise((resolve, reject) => {
-        const results: Promise<?T>[] = trigger(event, ...args);
+    const doTrigger = (event: string, ...args: unknown[]): Promise<T | null | undefined> => new Promise((resolve, reject) => {
+        const results: Promise<T | null | undefined>[] = trigger(event, ...args);
 
         if (results && results.length) {
             Promise.all(results)
@@ -22,7 +21,7 @@ const triggerUpdater = <T>(trigger: Trigger<T>, event?: string, ...args: unknown
                     resolve(isEmpty(result) ? undefined : result);
                 });
         } else {
-            resolve();
+            resolve(undefined);
         }
     });
 

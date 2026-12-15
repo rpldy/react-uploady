@@ -17,12 +17,12 @@ Agents write TypeScript more reliably than Flow, and a type checker is still wor
 |---|----------|-------|
 | D1 | **Bottom-up order** (`shared` first, UI last) | A converted package only imports converted packages, so internal (Flow-only) types like `UploaderEnhancer` or `TriggerCancellableOutcome` come from real source. Top-down would mean temporarily adding them to hand-written `.d.ts` files. |
 | D2 | **Babel still compiles; `tsc` only type-checks and emits declarations** | `@babel/preset-typescript` is already installed. The build output (`lib/cjs`, `lib/esm`) shouldn't change. |
-| D3 | **TS project references (`tsc -b`)** | Each converted package gets a `tsconfig.json` (`composite`, `emitDeclarationOnly`, `declarationDir: lib/types`) with references to its `@rpldy` deps. `tsc -b` builds in dependency order, so CI needs no separate build step. *Validate on `shared` (step 1); if it doesn't work out, fall back to a root `paths` mapping to `src` plus a declaration emit step in `build.mjs`.* |
+| D3 | **TS project references (`tsc -b`)** | Each converted package gets a `tsconfig.json` (`composite`, `emitDeclarationOnly`, `declarationDir: lib/types`) with references to its `@rpldy` deps. `tsc -b` builds in dependency order, so CI needs no separate build step. **Validated in step 1**: the solution file is `tsconfig.build.json` (not the root `tsconfig.json`, which stays the type-test project); `pnpm types` runs `tsc -b tsconfig.build.json` before the type tests and `build.mjs` runs `tsc -b` per converted package. TS 7 rejects a solution with no references (TS18002), so the file is added together with the first package. |
 | D4 | **`package.json` `types` → `lib/types/index.d.ts`** for converted packages | `lib/` is gitignored and already published (packages use `.npmignore`, which excludes `src/` but not `lib/`). |
-| D5 | **Type tests check the generated declarations** | `index.test-d.ts(x)` changes from `import … from "./index"` to `from "../lib/types"` (or the package name), so the contract runs against what's published. The hand-written `types/index.d.ts` is deleted. |
+| D5 | **Type tests check the generated declarations** | `index.test-d.ts(x)` changes from `import … from "./index"` to `from "../lib/types"` (or the package name), so the contract runs against what's published. The hand-written `types/index.d.ts` is deleted. **Validated in step 1**: the other packages' hand-written `.d.ts` and type tests compile against `shared`'s generated declarations unchanged. |
 | D6 | **Tests, mocks and stories stay `.js`** for now | `vite.config.mjs`'s subpath resolver and the test/coverage globs assume `.js`, and tests aren't published. Converting them is a separate, optional follow-up. |
 | D7 | **No `allowJs`** | `tsc` can't parse Flow-annotated `.js`, so TS must never read unconverted source. Converted packages reach unconverted ones only through their hand-written `.d.ts` (not needed with D1, except for test files). |
-| D8 | **Flow weakens during the transition, and that's accepted** | Once `shared` is `.ts`, Flow can't resolve it through `main:dev` → `src/index.js`. Unconverted packages get a `flow-typed` stub (or `module.name_mapper`) that types converted deps as `any`. Vitest and the type tests cover the gap. *Confirm Flow's actual behavior in step 1.* |
+| D8 | **Flow weakens during the transition, and that's accepted** | Once `shared` is `.ts`, Flow can't resolve it through `main:dev` → `src/index.js`. Unconverted packages get a `flow-typed` stub (or `module.name_mapper`) that types converted deps as `any`. Vitest and the type tests cover the gap. **Validated in step 1**, with specifics: a `flow-typed` libdef doesn't override workspace resolution and a bare `declare module.exports: any` fails on every `import type` (`value-as-type`). What works is a `.js.flow` stub per converted package (`flow-stubs/rpldy-<pkg>.js.flow`, mapped with `module.name_mapper` in `.flowconfig`) that declares each type name as `export type X = any`, values as `any`, and keeps real signatures for anything Flow code relies on to refine (`invariant` → `asserts`, `isFunction`/`isPromise` → type guards, `XhrPromise` as a class because it's used as a type). Flow's server doesn't notice stub edits: `flow stop` before re-checking. |
 | D9 | **Public type surface: open question for the maintainer** | Generated declarations export whatever `index` exports. If a package exports types from `index` that the hand-written `.d.ts` didn't, they become public. Each package PR shows the diff of exported names (old vs generated); decide once whether additions are acceptable or must be removed or marked `@internal`. |
 
 ## Step 0: tooling only, no package converted (1 PR)
@@ -46,18 +46,25 @@ Make everything that hardcodes `.js` accept `.ts`/`.tsx` as well. No behavior ch
 8. Check `bundle.config.mjs` (`${entry.location}/src/index` has no extension, so webpack needs `.ts` in `resolve.extensions`), `.storybook/main.ts` (stories stay `.js`, but the TS source they import must compile), cypress
    → verify: `pnpm bundle` (or the existing bundle script) and `pnpm sb:build:internal` succeed.
 
+**Found by the step 1 spike** (step 0 couldn't show them since no `.ts` source existed yet; they land with the `shared` PR as a separate tooling commit):
+- `babel.config.js`: `@babel/react` was a global preset, which parses `<T>(…) =>` in `.ts` as JSX; it's now scoped to `.js(x)` and `.tsx`. `utils/isProduction` was excluded from Babel entirely (so it kept `process.env.NODE_ENV`); the env-inlining plugin now skips that file instead, so the `.ts` version is still compiled.
+- `babel.config.js`: `module-resolver` (`root: ["./"]`) only tried JS extensions, so the `all` bundle's root-relative `packages/…/src/index` imports couldn't reach a `.ts` index; `.ts`/`.tsx` added to its extensions.
+- Storybook: `@storybook/addon-webpack5-compiler-babel` pins `@babel/core` 7 while the repo's presets are Babel 8; Babel 8's TS transform crashes on the Babel 7 AST of a TS `enum`. A `pnpm-workspace.yaml` override gives the addon `@babel/core` 8.
+- `eslint.config.mjs`: item 4 (TS source block) was missing, so `.ts` sources got the type-test block's relaxed rules (`no-console: 0`, no import/react rules). Added `packages/**/src/**/*.{ts,tsx}` with the JS block's rules plus `@typescript-eslint/no-unused-vars`, `no-explicit-any` off.
+- `main:dev` is also read by `bundle.config.mjs`, `cypress/webpack.cypress.config.mjs` and `.storybook/uploadyPreset.ts` (step 0 covered these).
+
 ## Per-package checklist (one PR per package)
 
 For package `X`:
 
 1. Rename `src/**/*.js(x)` → `.ts(x)` (not `*.test.*`, mocks or stories). Use `git mv` so history follows the files.
 2. Convert the types: drop `// @flow`, `import type` stays, `{| |}` → `{ }`, `?T` → `T | null | undefined` (or `?:` on props), `$Exact<T>`/`GetExact` → `T`, `mixed` → `unknown`, `$ReadOnly` → `Readonly`, Flow suppressions → fix or `@ts-expect-error` with a reason. A codemod (`@khanacademy/flow-to-ts`) can do the first pass; review its output by hand.
-3. Add `packages/…/X/tsconfig.json` (extends base, `composite`, `rootDir: src`, `declarationDir: lib/types`, references to its `@rpldy` deps) and add it to the root `references`.
+3. Add `packages/…/X/tsconfig.json` (extends base, `composite`, `rootDir: src`, `declarationDir: lib/types`, references to its `@rpldy` deps) and add it to `tsconfig.build.json`'s `references`.
 4. `package.json`: `types` → `lib/types/index.d.ts`, `main:dev` → `src/index.ts`, remove the `flow-bin` devDependency.
 5. Point `types/index.test-d.ts(x)` at the generated declarations; delete `types/index.d.ts`.
-6. Unconverted dependents: add the Flow stub for `@rpldy/X` (D8).
+6. Unconverted dependents: add `flow-stubs/rpldy-X.js.flow` and its `module.name_mapper` (D8). List what Flow code imports from `@rpldy/X` (`grep -rhoE "import (type )?\{[^}]*\} from \"@rpldy/X\"" packages`); every type name must be declared.
 7. **API gate**: list exported names from the old hand-written `.d.ts` vs the generated `lib/types/index.d.ts` and put the diff in the PR description. Nothing may be *removed*; additions follow D9.
-8. Verify: `pnpm flow && pnpm lint && pnpm vitest:cov && pnpm types && pnpm build`, plus the cypress e2e for UI packages. Coverage for the package unchanged.
+8. Verify: `pnpm flow && pnpm lint && pnpm vitest:cov && pnpm types && pnpm build && pnpm bundle:prod && pnpm sb:build:internal`, plus the cypress e2e for UI packages. Coverage for the package stays at 100%; the line/branch *counts* change because v8 instruments the TS-transformed output differently (shared: 106 → 162 lines, 101 → 134 branches, all covered).
 
 ## Order
 
@@ -65,7 +72,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
-| 1 | `shared` | 26 | **Spike**: validates D3, D5, D8 and the step-0 tooling. Update this plan with whatever it shows before continuing. |
+| 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
 | 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 6, 4, 8, 6, 6 | Can be one PR each or grouped. |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
@@ -75,6 +82,13 @@ Follows the internal dependency graph; each step only depends on packages above 
 | 8 | `uploady` | 4 | |
 | 9 | `upload-button`, `upload-drop-zone`, `upload-paste`, `upload-preview`, `upload-url-input`, `native-uploady` | 3–7 each | |
 | 10 | `chunked-uploady`, `tus-uploady`, `retry-hooks` | 4, 7, 6 | |
+
+## Step 1 findings (`shared`)
+
+- **Conversion choices**: `BATCH_STATES`/`FILE_STATES` are TS `enum`s (the old `.d.ts` declared enums, so consumers may use `FILE_STATES.FINISHED` as a type), frozen right after declaration like the Flow version. `invariant` has no types (no `@types/invariant` added); `index.ts` re-binds it with an `asserts` signature. `index.ts` uses `export type * from "./types"`, so consumers of the generated types need TS ≥ 5.0. `isFunction`/`isProduction` used `module.exports`; now `export default` (the ESM build previously shipped `module.exports` too).
+- **API gate** (old `types/index.d.ts` vs generated): nothing removed. Signature changes: `isProduction`/`hasWindow` are `() => boolean` (they always were functions; the old `.d.ts` said `boolean`), `scheduleIdleWork` takes `() => unknown` instead of `TimerHandler` (string handlers never worked with `requestIdleCallback`), `isEmpty`/`isPromise`/`isFunction` are now type guards, `BatchItemBase.previousBatch` is `string | null` (it's set to `null` at runtime).
+- **D9, needs a maintainer decision**: newly public names: `invariant`, `throttle`, `logger`, `triggerCancellable`, `triggerUpdater`, `parseResponseHeaders`, `XhrPromise`, `getMerge`, and the types `ProgressInfo`, `Headers`, `Cancellable`, `TriggerCancellableOutcome`, `Updater`, `MergeOptions`. They were already exported at runtime; only their types are new.
+- Not verified: cypress e2e (not run in this environment).
 
 ## Step 11: cleanup (1 PR)
 
@@ -86,5 +100,6 @@ Then convert tests, mocks and stories (D6) only if wanted.
 ## Risks
 
 - **Published type changes** (generics, overloads, React component/prop types, default exports). Covered by the type tests plus the API gate; for `uploader`, `uploady`, `shared-ui` and `chunked-uploady` also read the generated `.d.ts` by hand.
-- **Flow coverage drops during the transition** (D8). Keep the migration short: don't leave it half done for months.
+- **Flow coverage drops during the transition** (D8). Keep the migration short: don't leave it half done for months. After `shared`, Flow sees its values as `any` except the refining functions kept in the stub.
+- **Two Babel majors**: anything else that brings its own `@babel/core` 7 and loads `babel.config.js` breaks on TS syntax whose AST changed in Babel 8 (as Storybook did).
 - **Babel/TS semantic differences** (`isolatedModules` and type-only re-exports must use `export type`). `isolatedModules` in the base config catches these.

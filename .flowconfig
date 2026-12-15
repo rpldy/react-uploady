@@ -40,7 +40,9 @@ module.name_mapper='^@storybook/addon-knobs' -> '<PROJECT_ROOT>/node_modules/@st
 module.name_mapper='^react-aria-components$' -> '<PROJECT_ROOT>/packages/ui/upload-drop-zone/node_modules/react-aria-components/dist/exports/index.cjs'
 
 #dealing with pnpm workspace deps protocol
-module.name_mapper='^@rpldy/shared$' -> '<PROJECT_ROOT>/packages/core/shared/src/index.js'
+#packages converted to TypeScript (Flow can't read them, typed as any)
+module.name_mapper='^@rpldy/shared$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-shared.js.flow'
+
 module.name_mapper='^@rpldy/life-events$' -> '<PROJECT_ROOT>/packages/core/life-events/src/index.js'
 module.name_mapper='^@rpldy/simple-state$' -> '<PROJECT_ROOT>/packages/core/simple-state/src/index.js'
 module.name_mapper='^@rpldy/safe-storage$' -> '<PROJECT_ROOT>/packages/core/safe-storage/src/index.js'

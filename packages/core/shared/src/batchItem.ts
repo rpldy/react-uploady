@@ -1,4 +1,3 @@
-// @flow
 import { FILE_STATES } from "./enums";
 import type { FileStatesEnum as FileStatesType } from "./enums";
 import type { BatchItem, UploadInfo } from "./types";
@@ -17,7 +16,7 @@ const getBatchItemWithFile = (batchItem: any, file: any): BatchItem => {
     return batchItem;
 };
 
-const isLikeFile = (f: UploadInfo) => f && (f instanceof File || f instanceof Blob || !!(typeof f === "object" && f.name && f.type));
+const isLikeFile = (f: any) => f && (f instanceof File || f instanceof Blob || !!(typeof f === "object" && f.name && f.type));
 
 const getIsBatchItem = (obj: any): boolean => {
     return !!(typeof obj === "object" &&
@@ -30,7 +29,7 @@ const createBatchItem = (f: UploadInfo, batchId: string, isPending: boolean = fa
     iCounter += (isAlreadyBatchItem) ? 0 : 1;
 
     //keep existing id for recycled items
-    const id = isAlreadyBatchItem && f.id && typeof f.id === "string" ? f.id : `${batchId}.item-${iCounter}`,
+    const id = isAlreadyBatchItem && (f as BatchItem).id && typeof (f as BatchItem).id === "string" ? (f as BatchItem).id : `${batchId}.item-${iCounter}`,
         state: FileStatesType = isPending ? FILE_STATES.PENDING : FILE_STATES.ADDED;
 
     let batchItem: any = {

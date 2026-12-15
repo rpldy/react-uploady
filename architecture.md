@@ -43,6 +43,8 @@ The packages are being migrated to TypeScript one at a time, bottom-up along the
 
 - Babel still compiles (`@babel/preset-typescript`); `tsc -b` (project references) only type-checks and emits `lib/types/*.d.ts`.
 - Converted packages publish generated declarations; the type tests remain the public-API contract.
+- `tsconfig.build.json` references the converted packages (`pnpm types` and `build.mjs` run `tsc -b`); the root `tsconfig.json` stays the type-test project.
+- Unconverted (Flow) packages see converted ones through `flow-stubs/rpldy-<pkg>.js.flow` (mapped in `.flowconfig`): types are `any`, except signatures Flow needs for refinement (e.g. `invariant`). Flow can't read `.ts`, and checking against `any` is the accepted cost until the migration ends.
 
 **Why**: Flow types were internal only, so every API change was typed twice (Flow + `.d.ts`) with nothing checking that they agree.
 TypeScript removes that duplication, and agent-driven changes work better with it than with Flow.

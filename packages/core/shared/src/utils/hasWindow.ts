@@ -1,5 +1,3 @@
-// @flow
-
 const hasWindow = (): boolean => {
     return typeof window === "object" && !!window.document;
 };

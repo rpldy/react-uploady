@@ -1,0 +1,60 @@
+// @flow
+//@rpldy/shared is TypeScript now and Flow can't read it, .flowconfig maps it here.
+//its types are any for the remaining Flow packages (see plans/flow-to-ts.md - D8)
+
+//signatures that refine at the call site are kept, otherwise Flow code loses its narrowing
+declare export function invariant(condition: unknown, format?: string, ...args: Array<unknown>): asserts condition;
+declare export function isFunction(f: unknown): f is (...args: any[]) => any;
+declare export function isPromise(obj: unknown): implies obj is Promise<any>;
+declare export class XhrPromise extends Promise<any> { xhr: XMLHttpRequest }
+
+declare export var throttle: any;
+declare export var logger: any;
+declare export var triggerCancellable: any;
+declare export var triggerUpdater: any;
+declare export var createBatchItem: any;
+declare export var getIsBatchItem: any;
+declare export var request: any;
+declare export var parseResponseHeaders: any;
+declare export var isPlainObject: any;
+declare export var isSamePropInArrays: any;
+declare export var devFreeze: any;
+declare export var merge: any;
+declare export var getMerge: any;
+declare export var clone: any;
+declare export var pick: any;
+declare export var hasWindow: any;
+declare export var isProduction: any;
+declare export var scheduleIdleWork: any;
+declare export var isEmpty: any;
+declare export var FILE_STATES: any;
+declare export var BATCH_STATES: any;
+
+export type FILE_STATES = any;
+export type BATCH_STATES = any;
+export type Destination = any;
+export type ProgressInfo = any;
+export type UploadData = any;
+export type FormatParamGroupNameMethod = any;
+export type Headers = any;
+export type FormatServerResponseMethod = any;
+export type IsSuccessfulCall = any;
+export type BatchItemBase = any;
+export type FileLike = any;
+export type BatchUrl = any;
+export type BatchFile = any;
+export type BatchItem = any;
+export type UploadInfo = any;
+export type Batch = any;
+export type FileFilterMethod = any;
+export type SendOptions = any;
+export type UploadOptions = any;
+export type Trigger<T> = any;
+export type Cancellable = any;
+export type TriggerCancellableOutcome = any;
+export type Updater<T> = any;
+export type RequestOptions = any;
+export type MergeOptions = any;
+export type MergeFn = any;
+//Flow-only helper, no longer exported by shared (TS doesn't need it)
+export type GetExact<T> = any;

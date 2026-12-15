@@ -1,4 +1,3 @@
-// @flow
 import isFunction from "./isFunction";
 import isSamePropInArrays from "./isSamePropInArrays";
 import devFreeze from "./devFreeze";

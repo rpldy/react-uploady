@@ -1,7 +1,5 @@
-// @flow
 import merge, { isMergeObj } from "./merge";
-
-type MergeFn = (target: any, ...sources: any[]) => any;
+import type { MergeFn } from "./merge";
 
 /**
  * does deep clone to the passed object, returning a new object
@@ -9,9 +7,9 @@ type MergeFn = (target: any, ...sources: any[]) => any;
  * @param mergeFn the merge function to use (default: utils/merge)
  * @returns {Object}
  */
-const clone = (obj: any, mergeFn: MergeFn = merge): any =>
+const clone = <T>(obj: T, mergeFn: MergeFn = merge): T =>
     isMergeObj(obj) ?
-        mergeFn((Array.isArray(obj) ? [] : {}), obj) :
+        mergeFn((Array.isArray(obj) ? [] : {}) as T, obj) :
         obj;
 
 export default clone;

@@ -1,25 +1,25 @@
-// @flow
 import isPlainObject from "./isPlainObject";
 
 export type MergeOptions = {
-    undefinedOverwrites?: boolean,
-	withSymbols?: boolean,
-    predicate?: (unknown, unknown) => boolean,
+    undefinedOverwrites?: boolean;
+	withSymbols?: boolean;
+    predicate?: (key: unknown, value: unknown) => boolean;
 };
 
-type MergeMethod = (target: any, ...sources: Array<any>) => any;
+export type MergeFn = <T>(target: T, ...sources: T[]) => T;
 
-export const isMergeObj = (obj: Object): boolean => isPlainObject(obj) || Array.isArray(obj);
+export const isMergeObj = (obj: unknown): boolean => isPlainObject(obj) || Array.isArray(obj);
 
-const getKeys = (obj: any, options: MergeOptions) => {
-	const keys = Object.keys(obj).filter((k) => obj.hasOwnProperty(k) && k !== "__proto__");
+const getKeys = (obj: any, options: MergeOptions): (string | symbol)[] => {
+	// eslint-disable-next-line no-prototype-builtins -- kept as in the flow source
+	const keys: (string | symbol)[] = Object.keys(obj).filter((k) => obj.hasOwnProperty(k) && k !== "__proto__");
 	return options.withSymbols ?
 		keys.concat(Object.getOwnPropertySymbols(obj)) :
 		keys;
 };
 
-const getMerge = (options: MergeOptions = {}): MergeMethod => {
-   const merge: (...params: any[]) => any = (target: any, ...sources: any[]) => {
+const getMerge = (options: MergeOptions = {}): MergeFn => {
+   const merge = (target: any, ...sources: any[]): any => {
        if (target && sources.length) {
            sources.forEach((source) => {
                if (source) {
@@ -63,7 +63,7 @@ const getMerge = (options: MergeOptions = {}): MergeMethod => {
  *
  * No recursion protection
  */
-export default getMerge() as MergeMethod;
+export default getMerge();
 
 export {
     getMerge,

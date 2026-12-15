@@ -1,7 +1,5 @@
-// @flow
-
 const getPropsExtractor = (prop: string | string[]) => {
-    const props = [].concat(prop);
+    const props = ([] as string[]).concat(prop);
 
     return (arr: any[]) =>
         arr.map((i) => props.map((p) => i[p]).join());

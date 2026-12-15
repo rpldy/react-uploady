@@ -1,4 +1,3 @@
-// @flow
 import hasWindow from "./hasWindow";
 
 const supportsIdle = !!(hasWindow() && window.requestIdleCallback);

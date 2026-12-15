@@ -1,8 +1,7 @@
-// @flow
 import XhrPromise from "./XhrPromise";
 import type { RequestOptions } from "../types";
 
-const setHeaders = (req: XMLHttpRequest, headers: any): ?Headers => {
+const setHeaders = (req: XMLHttpRequest, headers: any): void => {
     if (headers) {
         Object.keys(headers).forEach((name) => {
             if (headers[name] !== undefined) {
@@ -12,7 +11,7 @@ const setHeaders = (req: XMLHttpRequest, headers: any): ?Headers => {
     }
 };
 
-const request = (url: string, data?: unknown, options: ?RequestOptions = {}): XhrPromise => {
+const request = (url: string, data?: unknown, options: RequestOptions | null = {}): XhrPromise => {
     const req = new XMLHttpRequest();
 
     return new XhrPromise(

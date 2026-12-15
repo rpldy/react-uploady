@@ -20,7 +20,7 @@
     "flow": "flow --show-all-errors",
     "lint": "eslint",
     "ensureTypes": "node scripts/ensureTypes.mjs",
-    "types": "pnpm ensureTypes && tsc --outDir ./tstest",
+    "types": "pnpm ensureTypes && tsc -b tsconfig.build.json && tsc --outDir ./tstest",
     "test": "pnpm flow && pnpm lint && pnpm vitest:cov && pnpm types",
     "vitest": "vitest",
     "vitest:cov": "pnpm vitest --coverage --run",

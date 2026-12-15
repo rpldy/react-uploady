@@ -14,10 +14,13 @@ const ensurePackageTypeDefinitions = (pkg) => {
 
     assert.ok(pkg.get("types"), `expect ${pkg.name} package.json types field is defined`);
 
+    //converted (TS) packages generate their declarations, only the types test file is required
+    const isGenerated = pkg.get("types").startsWith("lib/types");
+
     const defFile = path.join(pkg.location, TYPES_FOLDER, DEF_FILE),
         defFileExists = fs.existsSync(defFile);
 
-    assert.ok(defFileExists, `expect ${pkg.name} types definition file to exist at:
+    assert.ok(isGenerated || defFileExists, `expect ${pkg.name} types definition file to exist at:
         ${defFile}`);
 
     const defTestFile = path.join(pkg.location, TYPES_FOLDER, DEF_TEST_FILE),

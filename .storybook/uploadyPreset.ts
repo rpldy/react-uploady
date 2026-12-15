@@ -129,7 +129,7 @@ const createPackageAliases = () =>
     getMatchingPackages()
         .reduce((res, p) => ({
             ...res,
-            [p.name]: path.resolve(`./${p.location}/src/index.js`)
+            [p.name]: path.resolve(`./${p.location}/src/index`)
         }), {});
 
 export default {

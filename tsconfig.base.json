@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["dom", "esnext"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "isolatedModules": true,
+    "types": [],
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "skipLibCheck": true
+  }
+}

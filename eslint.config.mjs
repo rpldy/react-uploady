@@ -275,6 +275,49 @@ export default [
         },
     },
 
+    //Source Code (TS/React) - packages converted from Flow, same rules as the JS source block
+    {
+        ...TS_CONFIG,
+        files: ["packages/**/src/**/*.ts", "packages/**/src/**/*.tsx"],
+        ignores: ["**/*.test.ts", "**/*.test.tsx"],
+
+        plugins: {
+            ...TS_CONFIG.plugins,
+            react: reactPluginFixed,
+            "react-hooks": reactHooksPluginFixed,
+            "jsx-a11y": jsxA11YPluginFixed,
+            "no-async": noAsyncPluginFixed,
+            import: importPluginFixed,
+        },
+
+        languageOptions: {
+            ...TS_CONFIG.languageOptions,
+            globals: JS_LANGUAGE_OPTIONS.globals,
+        },
+
+        settings: {
+            react: SHARED_SETTINGS.react,
+        },
+
+        rules: {
+            ...TS_CONFIG.rules,
+            ...reactPlugin.configs.recommended.rules,
+            ...jsxA11YPlugin.configs.recommended.rules,
+            ...reactHooksPlugin.configs.recommended.rules,
+            ...importPlugin.flatConfigs.recommended.rules,
+
+            ...JS_RULES_OVERRIDES,
+            ...REACT_RULES_OVERRIDES,
+
+            //TS replacements for core rules that don't understand types
+            "no-unused-vars": 0,
+            "@typescript-eslint/no-unused-vars": JS_RULES_OVERRIDES["no-unused-vars"],
+            //Flow's "any" carries over as is during the conversion
+            "@typescript-eslint/no-explicit-any": 0,
+            "no-async/no-async": 2,
+        },
+    },
+
     //Storybook
     {
         ...SB_CONFIG,

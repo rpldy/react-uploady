@@ -7,7 +7,12 @@ const env = process.env.BABEL_ENV,
 function inlineEnvVariables({ types: t }) {
     return {
         visitor: {
-            MemberExpression(path) {
+            MemberExpression(path, state) {
+                //isProduction must keep reading process.env.NODE_ENV at runtime (in the consumer's bundle)
+                if (/utils[\\/]isProduction/.test(state.filename)) {
+                    return;
+                }
+
                 if (path.get("object").matchesPattern("process.env")) {
                     const property = path.node.property;
 
@@ -33,9 +38,6 @@ const productionConfig = {
 };
 
 const config =  {
-    exclude: [
-        /utils\/isProduction/,
-    ],
     presets: [
         [
             "@babel/env",
@@ -44,23 +46,29 @@ const config =  {
                 "modules": env === "esm" ? false : "commonjs"
             },
         ],
-        "@babel/react",
     ],
     plugins: [
         "@babel/plugin-proposal-function-bind",
         "@babel/plugin-proposal-export-default-from",
         ["module-resolver", {
             "root": ["./"],
+            //defaults + TS, so root-relative paths (bundle.config "all" entry) resolve to converted packages
+            "extensions": [".js", ".jsx", ".es", ".es6", ".mjs", ".ts", ".tsx"],
             // "alias": {}
         }]
     ],
     overrides: [
         {
             test: /\.jsx?$/,
-            presets: ["@babel/flow"],
+            presets: ["@babel/react", "@babel/flow"],
             plugins: [
                 "babel-plugin-syntax-hermes-parser",
             ],
+        },
+        //not for .ts, so generic arrow functions (<T>() => {}) aren't parsed as JSX
+        {
+            test: /\.tsx$/,
+            presets: ["@babel/react"],
         },
         {
             test: /\.tsx?$/,

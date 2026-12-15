@@ -11,6 +11,13 @@ every package's types come from `tsc`, and the existing type tests (`types/index
 so every API change is typed twice and nothing checks that the two agree.
 Agents write TypeScript more reliably than Flow, and a type checker is still worth keeping as a guardrail for agent-made changes.
 
+## Release policy (maintainer)
+
+The release after the rewrite is Uploady **2.0.0**, so breaking changes are allowed but kept to a minimum.
+Internal code (storybook utils, tooling) and packages marked internal API (`shared`, `shared-ui`, `life-events`, …)
+may change freely, still minimally. **No functionality changes** unless the maintainer approves, and then typically only as a bug fix.
+Type-only corrections that match existing runtime behavior are not functionality changes, but are listed in the PR.
+
 ## Decisions
 
 | # | Decision | Notes |
@@ -23,7 +30,8 @@ Agents write TypeScript more reliably than Flow, and a type checker is still wor
 | D6 | **Tests, mocks and stories stay `.js`** for now | `vite.config.mjs`'s subpath resolver and the test/coverage globs assume `.js`, and tests aren't published. Converting them is a separate, optional follow-up. |
 | D7 | **No `allowJs`** | `tsc` can't parse Flow-annotated `.js`, so TS must never read unconverted source. Converted packages reach unconverted ones only through their hand-written `.d.ts` (not needed with D1, except for test files). |
 | D8 | **Flow weakens during the transition, and that's accepted** | Once `shared` is `.ts`, Flow can't resolve it through `main:dev` → `src/index.js`. Unconverted packages get a `flow-typed` stub (or `module.name_mapper`) that types converted deps as `any`. Vitest and the type tests cover the gap. **Validated in step 1**, with specifics: a `flow-typed` libdef doesn't override workspace resolution and a bare `declare module.exports: any` fails on every `import type` (`value-as-type`). What works is a `.js.flow` stub per converted package (`flow-stubs/rpldy-<pkg>.js.flow`, mapped with `module.name_mapper` in `.flowconfig`) that declares each type name as `export type X = any`, values as `any`, and keeps real signatures for anything Flow code relies on to refine (`invariant` → `asserts`, `isFunction`/`isPromise` → type guards, `XhrPromise` as a class because it's used as a type). Flow's server doesn't notice stub edits: `flow stop` before re-checking. |
-| D9 | **Public type surface: open question for the maintainer** | Generated declarations export whatever `index` exports. If a package exports types from `index` that the hand-written `.d.ts` didn't, they become public. Each package PR shows the diff of exported names (old vs generated); decide once whether additions are acceptable or must be removed or marked `@internal`. |
+| D9 | **Public type surface: open question for the maintainer** | Generated declarations export whatever `index` exports. If a package exports types from `index` that the hand-written `.d.ts` didn't, they become public. Each package PR shows the diff of exported names (old vs generated); decide once whether additions are acceptable or must be removed or marked `@internal`. **Resolved for internal-API packages** by the release policy: additions are fine. Public packages: additions are listed in the PR for approval; removals need approval as a 2.0 break. |
+| D10 | **Minimum TypeScript for consumers: open question for the maintainer** | Generated `.d.ts` use `export type *` (TS ≥ 5.0). Pick a floor, document it, and type-test against it in CI so it holds. npm downloads, week before 2026-12-16 (cumulative, newest first): 7.0 18%, ≥ 6.0 40%, ≥ 5.9 81%, ≥ 5.8 86%, ≥ 5.6 90%, ≥ 5.0 94.5%. |
 
 ## Step 0: tooling only, no package converted (1 PR)
 
@@ -87,7 +95,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 
 - **Conversion choices**: `BATCH_STATES`/`FILE_STATES` are TS `enum`s (the old `.d.ts` declared enums, so consumers may use `FILE_STATES.FINISHED` as a type), frozen right after declaration like the Flow version. `invariant` has no types (no `@types/invariant` added); `index.ts` re-binds it with an `asserts` signature. `index.ts` uses `export type * from "./types"`, so consumers of the generated types need TS ≥ 5.0. `isFunction`/`isProduction` used `module.exports`; now `export default` (the ESM build previously shipped `module.exports` too).
 - **API gate** (old `types/index.d.ts` vs generated): nothing removed. Signature changes: `isProduction`/`hasWindow` are `() => boolean` (they always were functions; the old `.d.ts` said `boolean`), `scheduleIdleWork` takes `() => unknown` instead of `TimerHandler` (string handlers never worked with `requestIdleCallback`), `isEmpty`/`isPromise`/`isFunction` are now type guards, `BatchItemBase.previousBatch` is `string | null` (it's set to `null` at runtime).
-- **D9, needs a maintainer decision**: newly public names: `invariant`, `throttle`, `logger`, `triggerCancellable`, `triggerUpdater`, `parseResponseHeaders`, `XhrPromise`, `getMerge`, and the types `ProgressInfo`, `Headers`, `Cancellable`, `TriggerCancellableOutcome`, `Updater`, `MergeOptions`. They were already exported at runtime; only their types are new.
+- **D9 (accepted, `shared` is internal API)**: newly public names: `invariant`, `throttle`, `logger`, `triggerCancellable`, `triggerUpdater`, `parseResponseHeaders`, `XhrPromise`, `getMerge`, and the types `ProgressInfo`, `Headers`, `Cancellable`, `TriggerCancellableOutcome`, `Updater`, `MergeOptions`. They were already exported at runtime; only their types are new.
 - Not verified: cypress e2e (not run in this environment).
 
 ## Step 11: cleanup (1 PR)

@@ -1,4 +1,4 @@
-import createState from "./index";
+import createState from "../lib/types";
 
 interface State {
     foo: string,

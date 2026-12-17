@@ -1,0 +1,14 @@
+// @flow
+//@rpldy/simple-state is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+
+//createState keeps its generic signature, Flow callers pass the state type explicitly (createState<State>(...))
+export type SimpleState<T> = {
+    state: T,
+    update: ((T) => void) => T,
+    unwrap: (?any) => T | any,
+};
+
+declare export default function createState<T>(obj: any): SimpleState<T>;
+declare export var unwrap: any;
+declare export var isProxy: any;
+declare export var isProxiable: any;

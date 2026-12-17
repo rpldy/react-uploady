@@ -81,7 +81,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
-| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 6, 4, 8, 6, 6 | Can be one PR each or grouped. |
+| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 6, 4, 8, 6, 6 | One PR each. `simple-state` done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). |
@@ -97,6 +97,13 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **API gate** (old `types/index.d.ts` vs generated): nothing removed. Signature changes: `isProduction`/`hasWindow` are `() => boolean` (they always were functions; the old `.d.ts` said `boolean`), `scheduleIdleWork` takes `() => unknown` instead of `TimerHandler` (string handlers never worked with `requestIdleCallback`), `isEmpty`/`isPromise`/`isFunction` are now type guards, `BatchItemBase.previousBatch` is `string | null` (it's set to `null` at runtime).
 - **D9 (accepted, `shared` is internal API)**: newly public names: `invariant`, `throttle`, `logger`, `triggerCancellable`, `triggerUpdater`, `parseResponseHeaders`, `XhrPromise`, `getMerge`, and the types `ProgressInfo`, `Headers`, `Cancellable`, `TriggerCancellableOutcome`, `Updater`, `MergeOptions`. They were already exported at runtime; only their types are new.
 - Not verified: cypress e2e (not run in this environment).
+
+## Step 2 findings (`simple-state`)
+
+- **Conversion choices**: public signatures follow the old `types/index.d.ts` rather than the Flow `any`s (`createState(obj: Record<string, any>)`, `unwrap`/`isProxy`/`isProxiable` take `unknown`), so the published types don't loosen. Proxy trap keys are `string | symbol`. Built `lib/cjs`/`lib/esm` are unchanged apart from comments the TS preset keeps.
+- **Flow stub** keeps `createState`'s generic signature and the `SimpleState<T>` type: Flow callers pass the state type explicitly (`createState<State>(…)`), so `state` stays typed.
+- **API gate**: nothing removed, no signature changes. Newly public name: the `createState` named export (already exported at runtime).
+- Coverage: `createState.ts` 33/34 branches; the Flow source also had one uncovered branch (31/32).
 
 ## Step 11: cleanup (1 PR)
 

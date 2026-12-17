@@ -81,7 +81,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
-| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 6, 4, 8, 6, 6 | One PR each. `simple-state` done (findings below). |
+| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state` done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). |
@@ -100,7 +100,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 
 ## Step 2 findings (`simple-state`)
 
-- **Conversion choices**: public signatures follow the old `types/index.d.ts` rather than the Flow `any`s (`createState(obj: Record<string, any>)`, `unwrap`/`isProxy`/`isProxiable` take `unknown`), so the published types don't loosen. Proxy trap keys are `string | symbol`. Built `lib/cjs`/`lib/esm` are unchanged apart from comments the TS preset keeps.
+- **Conversion choices**: public signatures follow the old `types/index.d.ts` rather than the Flow `any`s (`createState(obj: Record<string, any>)`, `unwrap`/`isProxy`/`isProxiable` take `unknown`), so the published types don't loosen. Proxy trap keys are `string | symbol`. Built `lib/cjs`/`lib/esm` are unchanged apart from comments: the `.ts` build keeps source comments (shared's output has them too since #1231), harmless but it differs from D2's "output shouldn't change".
 - **Flow stub** keeps `createState`'s generic signature and the `SimpleState<T>` type: Flow callers pass the state type explicitly (`createState<State>(…)`), so `state` stays typed.
 - **API gate**: nothing removed, no signature changes. Newly public name: the `createState` named export (already exported at runtime).
 - Coverage: `createState.ts` 33/34 branches; the Flow source also had one uncovered branch (31/32).

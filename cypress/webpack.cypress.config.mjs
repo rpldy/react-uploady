@@ -9,12 +9,13 @@ const config = {
 
     resolve: {
         mainFields: ["main:dev", "module", "main"],
+        extensions: ["...", ".ts", ".tsx"],
     },
 
     module: {
         rules: [
             {
-                test: /\.?js$/,
+                test: /\.?(js|tsx?)$/,
                 exclude: /node_module/,
                 use: {
                     loader: "babel-loader",

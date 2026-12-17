@@ -27,5 +27,5 @@
     "packages/**/types/*.ts",
     "packages/**/types/*.tsx"
   ],
-  "exclude": []
+  "exclude": ["packages/**/lib/**"]
 }

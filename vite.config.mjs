@@ -56,7 +56,7 @@ const babelTransformPlugin = {
 
 const packages = getMatchingPackages();
 
-// Resolves subpath imports like `@rpldy/pkg/foo` → packages/location/foo.js (or .jsx).
+// Resolves subpath imports like `@rpldy/pkg/foo` → packages/location/foo.js (or .jsx/.ts/.tsx).
 // Replaces the deprecated `customResolver` option in resolve.alias.
 const packageSubpathPlugin = {
     name: "package-subpath-resolver",
@@ -66,8 +66,10 @@ const packageSubpathPlugin = {
             const match = source.match(new RegExp(`^${p.name}/(.*)`));
 
             if (match) {
-                const base = path.resolve(`${p.location}/${match[1]}.js`);
-                return fs.existsSync(base) ? base : base + "x";
+                const base = path.resolve(`${p.location}/${match[1]}`);
+                return [".js", ".jsx", ".ts", ".tsx"]
+                    .map((ext) => base + ext)
+                    .find((file) => fs.existsSync(file)) || base + ".js";
             }
         }
 
@@ -78,7 +80,8 @@ const packageSubpathPlugin = {
 const createPackageAliases = () =>
     packages.map((p) => ({
         find: new RegExp(`^${p.name}$`),
-        replacement: path.resolve(`./${p.location}/src/index.js`),
+        //extensionless so it resolves to index.js or index.ts(x)
+        replacement: path.resolve(`./${p.location}/src/index`),
     }));
 
 export default defineConfig({
@@ -108,8 +111,8 @@ export default defineConfig({
                 statements: 99.95,
                 perFile: false,
             },
-            include: ["packages/**/src/**/*.js?(x)"],
-            exclude: ["**/*.mock.*", "**/types.js", "packages/**/src/index.js", "**/*.test.js?(x)"],
+            include: ["packages/**/src/**/*.{js,jsx,ts,tsx}"],
+            exclude: ["**/*.mock.*", "**/types.{js,ts}", "packages/**/src/index.{js,ts,tsx}", "**/*.test.{js,jsx,ts,tsx}", "**/*.d.ts"],
         },
         css: false, // can help with source map accuracy
         reporters: ["verbose"],

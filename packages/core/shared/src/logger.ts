@@ -1,10 +1,9 @@
-// @flow
 import { DEBUG_LOG_KEY } from "./consts";
 import hasWindow from "./utils/hasWindow";
 
-let isDebug: ?boolean = null;
+let isDebug: boolean | null = null;
 
-const isDebugOn = (): boolean | string => {
+const isDebugOn = (): boolean => {
 	if (typeof isDebug !== "boolean") {
         isDebug = (hasWindow() &&
                 (("location" in window && !!~window.location.search.indexOf("rpldy_debug=true")) ||

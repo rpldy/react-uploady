@@ -6,6 +6,8 @@ tests/
 mocks/
 lerna.json
 *.log
+*.tsbuildinfo
+tsconfig.json
 jest*
 .flowconfig
 .editorconfig

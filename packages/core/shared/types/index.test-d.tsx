@@ -1,4 +1,4 @@
-import { createBatchItem } from "./index";
+import { createBatchItem } from "../lib/types";
 
 
 const testCreateBatchItem = (): void => {

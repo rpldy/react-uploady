@@ -1,4 +1,3 @@
-// @flow
 import request from "./request";
 
 export { default as parseResponseHeaders } from "./parseResponseHeaders";

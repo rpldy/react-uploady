@@ -1,4 +1,3 @@
-// @flow
 import isProduction from "./isProduction";
 
 const devFreeze = <T>(obj: T): T =>

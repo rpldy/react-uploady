@@ -1,11 +1,13 @@
-// @flow
-import invariant from "invariant";
+// @ts-expect-error - invariant ships no types, it's typed below instead of adding @types/invariant as a dependency
+import invariantImpl from "invariant";
 import throttle from "just-throttle";
 import * as logger from "./logger";
 import triggerCancellable from "./triggerCancellable";
 import triggerUpdater from "./triggerUpdater";
 import createBatchItem, { getIsBatchItem } from "./batchItem";
 import request, { parseResponseHeaders, XhrPromise } from "./request";
+
+const invariant: (condition: unknown, format?: string, ...args: unknown[]) => asserts condition = invariantImpl;
 
 export {
     //one source for invariant to all other packages
@@ -26,7 +28,6 @@ export {
 };
 
 export {
-    //cant use * because of flow
     isFunction,
 	isPlainObject,
     isSamePropInArrays,
@@ -44,17 +45,9 @@ export {
 
 export type * from "./types";
 
-//re-exporting the type under the same name as the value below - eslint-plugin-import
-//doesn't distinguish Flow's separate value/type namespaces and flags this as a duplicate export
-/* eslint-disable import/export */
 export { FILE_STATES, BATCH_STATES } from "./enums";
 
 export type {
-    FileStatesEnum as FILE_STATES,
-    BatchStatesEnum as BATCH_STATES,
-} from "./enums";
-/* eslint-enable import/export */
-
-export type {
-    MergeOptions
+    MergeOptions,
+    MergeFn,
 } from "./utils/merge";

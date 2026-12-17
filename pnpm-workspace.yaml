@@ -29,6 +29,9 @@ overrides:
   # a different minor than root's own devDependency breaks `instanceof`
   # checks across the split (e.g. DefinePlugin.getCompilationHooks)
   "webpack": "^5.108.4"
+  # storybook's babel compiler addon pins babel 7, the repo's presets (babel.config.js) are babel 8.
+  # babel 8's typescript transform crashes on a babel 7 AST (e.g. TS enums in @rpldy/shared)
+  "@storybook/addon-webpack5-compiler-babel>@babel/core": "^8.1.0"
   # security: same-major patched versions for transitive deps (pnpm audit)
   "brace-expansion@^2.0.0": "^2.1.7"
   "undici@^7.0.0": "^7.30.1"

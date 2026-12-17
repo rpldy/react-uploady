@@ -5,8 +5,8 @@
   "author": "yoav niran (https://github.com/yoavniran)",
   "main": "lib/cjs/index.js",
   "module": "lib/esm/index.js",
-  "main:dev": "src/index.js",
-  "types": "types/index.d.ts",
+  "main:dev": "src/index.ts",
+  "types": "lib/types/index.d.ts",
   "license": "MIT",
   "homepage": "https://react-uploady.org",
   "repository": {
@@ -20,9 +20,6 @@
   },
   "scripts": {
     "build": "node ../../../scripts/build.mjs"
-  },
-  "devDependencies": {
-    "flow-bin": "^0.339.0"
   },
   "dependencies": {
     "invariant": "^2.2.4",

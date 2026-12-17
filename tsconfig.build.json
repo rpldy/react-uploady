@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core/shared" }
+    { "path": "packages/core/shared" },
+    { "path": "packages/core/simple-state" }
   ]
 }

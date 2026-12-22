@@ -1,4 +1,3 @@
-// @flow
 import { hasWindow } from "@rpldy/shared";
 import type { SafeStorage } from "./types";
 
@@ -28,7 +27,7 @@ const safeStorageCreator = (storageType: string): SafeStorage => {
         length: 0,
     };
 
-    const safeStorage = methods.reduce<{ length: number, isSupported: boolean, [string]: (...args: unknown[]) => void }>(
+    const safeStorage = methods.reduce<Record<string, unknown>>(
         (res, method) => {
             res[method] = (...args: unknown[]) =>
                 isSupported ? (window as any)[storageType][method](...args) : undefined;
@@ -42,7 +41,7 @@ const safeStorageCreator = (storageType: string): SafeStorage => {
         }
     });
 
-    return safeStorage as any as SafeStorage;
+    return safeStorage as SafeStorage;
 };
 
 export default safeStorageCreator;

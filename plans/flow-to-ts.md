@@ -81,7 +81,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
-| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state` done (findings below). |
+| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state`, `safe-storage` done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). |
@@ -104,6 +104,13 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** keeps `createState`'s generic signature and the `SimpleState<T>` type: Flow callers pass the state type explicitly (`createState<State>(…)`), so `state` stays typed.
 - **API gate**: nothing removed, no signature changes. Newly public name: the `createState` named export (already exported at runtime).
 - Coverage: `createState.ts` 33/34 branches; the Flow source also had one uncovered branch (31/32).
+
+## Step 2 findings (`safe-storage`)
+
+- **Conversion choices**: `SafeStorage` is now `Storage & { isSupported: boolean }`, following the old `types/index.d.ts` (DOM `Storage`) instead of the Flow type (`getItem`/`key` returning `?string`), so the published types don't loosen. At runtime `getItem`/`key` return `undefined` when storage isn't supported; the old `.d.ts` already hid that, kept as is. Built output unchanged apart from comments.
+- **Flow stub**: `tus-sender` is the only Flow consumer; it only calls storage methods, so both exports and `SafeStorage` are `any`.
+- **API gate**: nothing removed. `safeLocalStorage`/`safeSessionStorage` change from `Storage` to `SafeStorage` (adds `isSupported`, already present at runtime). Newly public name: the `SafeStorage` type.
+- Coverage: 100% (19/19 lines, 8/8 branches).
 
 ## Step 11: cleanup (1 PR)
 

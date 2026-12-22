@@ -1,4 +1,3 @@
-// @flow
 import createSafeStorage from "./safeStorageCreator";
 import type { SafeStorage } from "./types";
 

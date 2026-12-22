@@ -1,4 +1,4 @@
-import { safeLocalStorage, safeSessionStorage } from "./index";
+import { safeLocalStorage, safeSessionStorage } from "../lib/types";
 
 const testSafeLocalStorage = (): string | null => {
 

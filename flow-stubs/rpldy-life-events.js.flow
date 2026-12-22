@@ -1,0 +1,31 @@
+// @flow
+//@rpldy/life-events is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+
+//keeps the Flow types and signatures from the Flow source, TriggerMethod and the on/off types are used across the Flow packages
+export type LifeEventsOptions = {
+    allowRegisterNonExistent?: boolean,
+    canAddEvents?: boolean,
+    canRemoveEvents?: boolean,
+    collectStats?: boolean,
+};
+
+export type TriggerMethod = (name: any, ...args: any[]) => any;
+
+export type LifeEventsAPI = {
+    target: any,
+    trigger: TriggerMethod,
+    addEvent: (name: any) => void,
+    removeEvent: (name: any) => void,
+    hasEvent: (name: any) => boolean,
+    hasEventRegistrations: (name: any) => boolean,
+};
+
+export type EventCallback = (...args: any[]) => any;
+
+export type OffMethod = (name: any, cb?: EventCallback) => void;
+
+export type OnAndOnceMethod = (name: any, cb: EventCallback) => OffMethod;
+
+declare export default function addLife(target?: Object, events?: any[], options?: ?LifeEventsOptions): LifeEventsAPI;
+declare export function isLE(obj: Object): boolean;
+declare export function createLifePack(creator: () => any): {| resolve: () => Array<any> |};

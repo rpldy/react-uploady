@@ -1,4 +1,3 @@
-// @flow
 import { isPromise } from "@rpldy/shared";
 import defaults from "./defaults";
 import { validateFunction, isUndefined } from "./utils";
@@ -9,7 +8,7 @@ import type { Options, LifeEventsAPI, RegItem, EventCallback } from "./types";
 
 const getLE = (obj: any) => obj ? obj[LESYM] : null;
 
-const getValidLE = (obj: Object) => {
+const getValidLE = (obj: any) => {
 	const le = getLE(obj);
 
 	if (!le) {
@@ -19,7 +18,7 @@ const getValidLE = (obj: Object) => {
 	return le;
 };
 
-const isLE = (obj: Object): boolean => !!getLE(obj);
+const isLE = (obj: unknown): boolean => !!getLE(obj);
 
 const addRegistration = (obj: any, name: any, cb: EventCallback, once: boolean = false) => {
 	validateFunction(cb, "cb");
@@ -52,7 +51,7 @@ const findRegistrations = (obj: any, name?: any): RegItem[] => {
 
 	return name ?
 		(registry[name] ? registry[name].slice() : []) :
-		Object.values(registry).flat();
+		Object.values(registry).flat() as RegItem[];
 };
 
 const publicMethods = {
@@ -67,12 +66,12 @@ const getPublicMethods = () =>
         .reduce((res, [key, m]) => {
             res[key] = { value: m };
             return res;
-        }, {} as { [string]: any });
+        }, {} as Record<string, any>);
 
 type ApiFn =  (...args: any[]) => any;
 
 //using string keys here because can't rely on function names to stay after (babel/webpack) build
-const apiMethods: { [string]: ApiFn }  = {
+const apiMethods: Record<string, ApiFn> = {
     "trigger": trigger,
     "addEvent": addEvent,
     "removeEvent": removeEvent,
@@ -82,17 +81,17 @@ const apiMethods: { [string]: ApiFn }  = {
 };
 
 //placating flow while using reduce to create an object API
-type ApiCreated = { target: Object, [string]: ApiFn };
+type ApiCreated = { target: any, [key: string]: ApiFn };
 
-const createApi = (target: Object): LifeEventsAPI =>
+const createApi = (target: any): LifeEventsAPI<any> =>
     Object.entries(apiMethods)
         .reduce<ApiCreated>
         ((res, [name, fn]) => {
             res[name] = fn.bind(target);
             return res;
-        }, { ...apiMethods, target }) as any as LifeEventsAPI;
+        }, { ...apiMethods, target }) as any as LifeEventsAPI<any>;
 
-const cleanRegistryForName = (obj: Object, name: any, force: boolean = false) => {
+const cleanRegistryForName = (obj: any, name: any, force: boolean = false) => {
 	const registry = getValidLE(obj).registry;
 
 	if (registry[name] && (force || !registry[name].length)) {
@@ -100,14 +99,14 @@ const cleanRegistryForName = (obj: Object, name: any, force: boolean = false) =>
 	}
 };
 
-const removeRegItem = (obj: Object, name: any, cb?: Function) => {
+const removeRegItem = (obj: any, name: any, cb?: EventCallback) => {
 	const registry = getValidLE(obj).registry;
 
 	if (registry[name]) {
 		if (!cb) {
 			cleanRegistryForName(obj, name, true);
 		} else {
-			registry[name] = registry[name].filter((reg) => reg.cb !== cb);
+			registry[name] = registry[name].filter((reg: RegItem) => reg.cb !== cb);
 			cleanRegistryForName(obj, name);
 		}
 	}
@@ -134,7 +133,7 @@ function trigger(this: any, name: any, ...args: any[]) {
 	let results;
 
     if (regs.length) {
-        let packValue;
+        let packValue: any;
 
         if (args.length === 1 && args[0]?.[LE_PACK_SYM] === true) {
             //life-pack always returns array as params to spread
@@ -172,7 +171,7 @@ function trigger(this: any, name: any, ...args: any[]) {
 }
 
 //registry, events, stats become shared
-function assign(this: any, toObj: Object) {
+function assign(this: any, toObj: any) {
 	const le = getValidLE(this);
 	defineLifeData(toObj, le.options, le.events, le.registry, le.stats);
 
@@ -220,10 +219,9 @@ function hasEventRegistrations(this: any, name: any) {
 //
 // }
 
-const defineLifeData = (target: Object, options: Options, events: any[] = [], registry: Object = {}, stats: Object = {}) => {
+const defineLifeData = (target: any, options: Options, events: any[] = [], registry: any = {}, stats: any = {}) => {
 	Object.defineProperties(target, {
-        // $FlowFixMe[invalid-computed-prop] - https://github.com/facebook/flow/issues/3258
-		[(LESYM as any)]: {
+		[LESYM]: {
 			value: Object.seal({
 				registry,
 				events,
@@ -235,7 +233,7 @@ const defineLifeData = (target: Object, options: Options, events: any[] = [], re
 	});
 };
 
-const addLife = (target?: Object, events: any[] = [], options?: ?Options): LifeEventsAPI => {
+const addLife = <T>(target?: T, events: unknown[] = [], options?: Options | null): LifeEventsAPI<T> => {
 	const useTarget = target || {};
 	const usedOptions = { ...defaults, ...options };
 

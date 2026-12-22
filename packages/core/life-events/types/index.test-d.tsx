@@ -1,4 +1,4 @@
-import addLife, { createLifePack } from "./index";
+import addLife, { createLifePack } from "../lib/types";
 
 const testAddLife = (): void => {
     const obj = {};

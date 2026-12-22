@@ -1,4 +1,3 @@
-// @flow
 import { isFunction } from "@rpldy/shared";
 
 const validateFunction = (f: any, name: string) => {

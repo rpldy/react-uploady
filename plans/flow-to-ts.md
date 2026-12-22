@@ -81,7 +81,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
-| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state`, `safe-storage`, `life-events` done (findings below). |
+| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state`, `safe-storage`, `life-events`, `sender` done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). |
@@ -119,6 +119,13 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** keeps the Flow source's types and signatures (not `any`): `TriggerMethod` is imported by 18 Flow files and `OnAndOnceMethod`/`OffMethod`/`EventCallback` by a few more, and `addLife`'s result is destructured in `uploader`.
 - **API gate**: nothing removed. `addLife`'s `target`, `events` and `options` are optional (they always were at runtime; `batchItemsSender` passes two args) and `options` accepts `null`. Newly public name: `isLE` (already exported at runtime).
 - Coverage: lines 100% (106/106). `lifeEvents.ts` 63/65 branches: the `[]` fallback in `findRegistrations` was uncovered in the Flow source too (44/45), and v8 now also counts `defineLifeData`'s `events = []` default, which no caller uses.
+
+## Step 2 findings (`sender`)
+
+- **Conversion choices**: the published shape follows the old `types/index.d.ts`: `SendOptions` is shared's (re-exported, the Flow source had its own inexact copy), `url` is `string | undefined`, `onProgress` is optional, and `OnProgress` passes `Record<string, unknown>[]` (callers pass batch items, chunks or finished chunks; `BatchItem` has no index signature, so `xhrSender` casts). `SendMethod` keeps the Flow source's generic as `SendMethod<T extends SendOptions = SendOptions>`, so the old non-generic uses still work and `chunked-sender` can pass `ChunkedSendOptions` once converted. `prepareFormData` types `FormData` as a union so the react-native fallback (`"set" in fd` / `"delete" in fd`) narrows without changing the checks. Built output unchanged apart from comments.
+- **Flow stub** keeps the Flow source's types and signatures (inexact `SendOptions`, generic `SendMethod`): 19 Flow source files (24 with tests) in `uploader`, `chunked-sender`, `tus-sender`, `mock-sender` and `chunked-uploady` import them, and `chunked-sender`'s `ChunkedSendOptions` spreads `SendOptions`. `XhrSendConfig` is `any` (no Flow consumer).
+- **API gate**: nothing removed. `XhrSendConfig` is a type alias now (was an interface) and its `preRequestHandler` declares all the arguments it gets at runtime (`items`, `url`, `options`, `onProgress`, `config`; the old `.d.ts` only declared `issueRequest`). `SendMethod` gains the optional type parameter. Newly public names: `XHR_SENDER_TYPE`, `MissingUrlError` (both already exported at runtime).
+- Coverage: 100% (93/93 lines, 56/56 branches).
 
 ## Step 11: cleanup (1 PR)
 

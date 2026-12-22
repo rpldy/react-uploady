@@ -4,6 +4,7 @@
     { "path": "packages/core/shared" },
     { "path": "packages/core/simple-state" },
     { "path": "packages/core/safe-storage" },
-    { "path": "packages/core/life-events" }
+    { "path": "packages/core/life-events" },
+    { "path": "packages/core/sender" }
   ]
 }

@@ -45,10 +45,10 @@ module.name_mapper='^@rpldy/shared$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-shared.
 module.name_mapper='^@rpldy/simple-state$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-simple-state.js.flow'
 module.name_mapper='^@rpldy/safe-storage$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-safe-storage.js.flow'
 module.name_mapper='^@rpldy/life-events$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-life-events.js.flow'
+module.name_mapper='^@rpldy/sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-sender.js.flow'
 
 module.name_mapper='^@rpldy/raw-uploader$' -> '<PROJECT_ROOT>/packages/core/raw-uploader/src/index.js'
 module.name_mapper='^@rpldy/abort$' -> '<PROJECT_ROOT>/packages/core/abort/src/index.js'
-module.name_mapper='^@rpldy/sender$' -> '<PROJECT_ROOT>/packages/core/sender/src/index.js'
 module.name_mapper='^@rpldy/chunked-sender$' -> '<PROJECT_ROOT>/packages/core/chunked-sender/src/index.js'
 module.name_mapper='^@rpldy/uploader$' -> '<PROJECT_ROOT>/packages/core/uploader/src/index.js'
 

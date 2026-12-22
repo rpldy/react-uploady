@@ -1,22 +1,24 @@
-// @flow
 import { isFunction } from "@rpldy/shared";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { SendOptions } from "../types";
+import type { BatchItem, SendOptions } from "@rpldy/shared";
+
+//FormData in react-native may lack set() and delete()
+type FormDataLike = FormData | Pick<FormData, "append" | "delete"> | Pick<FormData, "append">;
 
 /**
  * mimics FormData.set() when its not available (react-native)
  * in case FormData.delete() isnt available, will append only (unlike set)
  */
-const addToFormData = (fd: FormData, name: string, ...rest: any[]) => {
+const addToFormData = (fd: FormDataLike, name: string, ...rest: [value: unknown, fileName?: string]) => {
     //rest = [value, fileName = undefined]
+    //cast: FormData's overloads can't take the union, and non-string values (numbers, booleans) are stringified at runtime
     if ("set" in fd) {
-        fd.set(name, ...rest);
+        fd.set(name, ...(rest as [Blob, string?]));
     } else {
         if ("delete" in fd) {
             fd.delete(name);
         }
-        fd.append(name, ...rest);
+        fd.append(name, ...(rest as [Blob, string?]));
     }
 };
 
@@ -42,7 +44,7 @@ const prepareFormData = (items: BatchItem[], options: SendOptions): FormData => 
 
     if (options.params) {
         Object.entries(options.params)
-            .forEach(([key, val]: [string, any]) => {
+            .forEach(([key, val]) => {
                 if (options.formDataAllowUndefined || val !== undefined) {
                     addToFormData(fd, key, val);
                 }

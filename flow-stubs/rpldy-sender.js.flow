@@ -1,0 +1,42 @@
+// @flow
+//@rpldy/sender is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+import type { BatchItem, UploadData } from "@rpldy/shared";
+
+//keeps the Flow types and signatures from the Flow source, SendOptions and SendMethod are extended and used across the Flow packages
+export type SendOptions = {
+    method: string,
+    paramName: string,
+    params: any,
+    headers?: any,
+    forceJsonResponse: ?boolean,
+    withCredentials: ?boolean,
+    formatGroupParamName: ?any,
+    sendWithFormData?: boolean,
+    formDataAllowUndefined?: boolean,
+    formatServerResponse?: any,
+    isSuccessfulCall?: any,
+    ...
+};
+
+export type SenderProgressEvent = { total: number, loaded: number };
+
+export type OnProgress = (e: SenderProgressEvent, any[]) => void;
+
+export type SendResult = {
+    request: Promise<UploadData>,
+    abort: () => boolean,
+    senderType: string,
+};
+
+export type SendMethod<in T extends SendOptions> = (item: BatchItem[], url: ?string, options: T, onProgress: OnProgress) => SendResult;
+
+export type XhrSendConfig = any;
+
+declare export var XHR_SENDER_TYPE: string;
+declare export function getXhrSend(config?: XhrSendConfig): SendMethod<SendOptions>;
+declare export var send: SendMethod<SendOptions>;
+declare export default SendMethod<SendOptions>;
+
+declare export class MissingUrlError extends Error {
+    constructor(senderType: string): void;
+}

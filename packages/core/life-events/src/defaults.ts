@@ -1,4 +1,3 @@
-// @flow
 import { devFreeze } from "@rpldy/shared";
 import type { Options } from "./types";
 

@@ -81,7 +81,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
-| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state`, `safe-storage` done (findings below). |
+| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state`, `safe-storage`, `life-events` done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). |
@@ -111,6 +111,14 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub**: `tus-sender` is the only Flow consumer; it only calls storage methods, so both exports and `SafeStorage` are `any`.
 - **API gate**: nothing removed. `safeLocalStorage`/`safeSessionStorage` change from `Storage` to `SafeStorage` (adds `isSupported`, already present at runtime). Newly public name: the `SafeStorage` type.
 - Coverage: 100% (19/19 lines, 8/8 branches).
+
+## Step 2 findings (`life-events`)
+
+- **Conversion choices**: the published shape follows the old `types/index.d.ts`, which was richer than the Flow source: `LifeEventsAPI<T>` (`target: T & WithLife`), generic `addLife`/`createLifePack`, `WithLife`, `LifePack<T>`, `unknown` for event names, `TriggerMethod` and the `EventCallback` result. The Flow `Options` type stays internal and is exported as `LifeEventsOptions`. They are type aliases now, not interfaces (no declaration merging; nobody augments them). Internals keep the Flow source's `any`s. Built output unchanged apart from comments and blank lines.
+- **Open: `LifePack<T>.resolve`** is typed `() => T` (kept from the old `.d.ts`), but at runtime it always returns an array (`[].concat(creator())`). Kept as published, with a comment; correcting it is a type change for the maintainer to decide.
+- **Flow stub** keeps the Flow source's types and signatures (not `any`): `TriggerMethod` is imported by 18 Flow files and `OnAndOnceMethod`/`OffMethod`/`EventCallback` by a few more, and `addLife`'s result is destructured in `uploader`.
+- **API gate**: nothing removed. `addLife`'s `target`, `events` and `options` are optional (they always were at runtime; `batchItemsSender` passes two args) and `options` accepts `null`. Newly public name: `isLE` (already exported at runtime).
+- Coverage: lines 100% (106/106). `lifeEvents.ts` 63/65 branches: the `[]` fallback in `findRegistrations` was uncovered in the Flow source too (44/45), and v8 now also counts `defineLifeData`'s `events = []` default, which no caller uses.
 
 ## Step 11: cleanup (1 PR)
 

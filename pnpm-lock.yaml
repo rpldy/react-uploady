@@ -406,10 +406,6 @@ importers:
       '@rpldy/shared':
         specifier: workspace:*
         version: link:../shared
-    devDependencies:
-      flow-bin:
-        specifier: ^0.339.0
-        version: 0.339.0
 
   packages/core/sender:
     dependencies:

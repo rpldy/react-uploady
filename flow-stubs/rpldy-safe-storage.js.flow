@@ -1,0 +1,7 @@
+// @flow
+//@rpldy/safe-storage is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+
+export type SafeStorage = any;
+
+declare export var safeLocalStorage: any;
+declare export var safeSessionStorage: any;

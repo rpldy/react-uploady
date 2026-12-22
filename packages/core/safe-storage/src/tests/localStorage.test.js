@@ -1,5 +1,5 @@
 import "@rpldy/shared/src/tests/mocks/rpldy-shared.mock";
-import { hasWindow } from "@rpldy/shared";
+import { hasWindow, logger } from "@rpldy/shared";
 
 describe("localStorage tests", () => {
     describe("supported tests", () => {
@@ -38,6 +38,18 @@ describe("localStorage tests", () => {
         it("should return right key", () => {
             safeLocalStorage.setItem("test", "1234");
             expect(safeLocalStorage.key(0)).toBe("test");
+        });
+
+        it("should not throw when write fails", () => {
+            const error = new DOMException("full", "QuotaExceededError");
+            const spy = vi.spyOn(Object.getPrototypeOf(window.localStorage), "setItem")
+                .mockImplementationOnce(() => {
+                    throw error;
+                });
+
+            expect(() => safeLocalStorage.setItem("test", "1234")).not.toThrow();
+            expect(logger.debugLog).toHaveBeenCalledWith(expect.stringContaining("localStorage"), error);
+            spy.mockRestore();
         });
     });
 

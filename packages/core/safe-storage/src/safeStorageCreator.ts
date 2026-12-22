@@ -1,4 +1,4 @@
-import { hasWindow } from "@rpldy/shared";
+import { hasWindow, logger } from "@rpldy/shared";
 import type { SafeStorage } from "./types";
 
 const safeStorageCreator = (storageType: string): SafeStorage => {
@@ -34,6 +34,17 @@ const safeStorageCreator = (storageType: string): SafeStorage => {
 
             return res;
         }, base);
+
+    const setItem = safeStorage.setItem as (...args: unknown[]) => void;
+
+    //writes can still fail when storage is supported (ex: QuotaExceededError)
+    safeStorage.setItem = (...args: unknown[]) => {
+        try {
+            setItem(...args);
+        } catch (ex) {
+            logger.debugLog(`safeStorage: failed to write to ${storageType}`, ex);
+        }
+    };
 
     Object.defineProperty(safeStorage, "length", {
         get(){

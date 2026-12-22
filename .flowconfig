@@ -42,9 +42,9 @@ module.name_mapper='^react-aria-components$' -> '<PROJECT_ROOT>/packages/ui/uplo
 #dealing with pnpm workspace deps protocol
 #packages converted to TypeScript (Flow can't read them, typed as any)
 module.name_mapper='^@rpldy/shared$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-shared.js.flow'
+module.name_mapper='^@rpldy/simple-state$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-simple-state.js.flow'
 
 module.name_mapper='^@rpldy/life-events$' -> '<PROJECT_ROOT>/packages/core/life-events/src/index.js'
-module.name_mapper='^@rpldy/simple-state$' -> '<PROJECT_ROOT>/packages/core/simple-state/src/index.js'
 module.name_mapper='^@rpldy/safe-storage$' -> '<PROJECT_ROOT>/packages/core/safe-storage/src/index.js'
 module.name_mapper='^@rpldy/raw-uploader$' -> '<PROJECT_ROOT>/packages/core/raw-uploader/src/index.js'
 module.name_mapper='^@rpldy/abort$' -> '<PROJECT_ROOT>/packages/core/abort/src/index.js'

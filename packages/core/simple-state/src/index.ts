@@ -1,5 +1,3 @@
-// @flow
-
 export { default, default as createState, unwrap } from "./createState";
 
 export {
@@ -7,3 +5,4 @@ export {
     isProxiable,
 } from "./utils";
 
+export type * from "./types";

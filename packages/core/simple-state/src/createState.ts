@@ -1,4 +1,3 @@
-// @flow
 import { clone, getMerge, isProduction } from "@rpldy/shared";
 import { PROXY_SYM, STATE_SYM } from "./consts";
 import { isProxiable, isProxy } from "./utils";
@@ -9,16 +8,16 @@ const mergeWithSymbols = getMerge({
     withSymbols: true,
     predicate: (key) => key !== PROXY_SYM && key !== STATE_SYM,
 });
-const getIsUpdateable = (proxy: Object) =>
+const getIsUpdateable = (proxy: any) =>
     isProduction() ? true : proxy[STATE_SYM].isUpdateable;
 
-const setIsUpdateable = (proxy: Object, value: any) => {
+const setIsUpdateable = (proxy: any, value: boolean) => {
 	if (!isProduction()) {
 		proxy[STATE_SYM].isUpdateable = value;
 	}
 };
 
-const deepProxy: (any, any) => any = (obj: any, traps: any) => {
+const deepProxy = (obj: any, traps: ProxyHandler<any>): any => {
 	let proxy;
 
 	if (isProxiable(obj)) {
@@ -36,7 +35,7 @@ const deepProxy: (any, any) => any = (obj: any, traps: any) => {
 	return proxy || obj;
 };
 
-const unwrapProxy = (proxy: any): any =>
+const unwrapProxy = (proxy: unknown): unknown =>
 	isProxy(proxy) ? clone(proxy, mergeWithSymbols) : proxy;
 
 /**
@@ -54,9 +53,9 @@ const unwrapProxy = (proxy: any): any =>
  * @param obj
  * @returns {{state, update, unwrap}}
  */
-const createState =  <T>(obj: any): SimpleState<T> => {
-    const traps: Object = {
-        set: (obj: any, key: string, value: any) => {
+const createState =  <T>(obj: Record<string, any>): SimpleState<T> => {
+    const traps: ProxyHandler<any> = {
+        set: (obj: any, key: string | symbol, value: any) => {
             if (getIsUpdateable(proxy)) {
                 obj[key] = deepProxy(value, traps);
             }
@@ -64,7 +63,7 @@ const createState =  <T>(obj: any): SimpleState<T> => {
             return true;
         },
 
-        get: (obj: any, key: string) => {
+        get: (obj: any, key: string | symbol) => {
             return key === PROXY_SYM ? unwrapProxy(obj) : obj[key];
         },
 
@@ -76,7 +75,7 @@ const createState =  <T>(obj: any): SimpleState<T> => {
             throw new Error("Simple State doesnt support setting prototype");
         },
 
-        deleteProperty: (obj: any, key: string) => {
+        deleteProperty: (obj: any, key: string | symbol) => {
             if (getIsUpdateable(proxy)) {
                 delete obj[key];
             }
@@ -94,7 +93,7 @@ const createState =  <T>(obj: any): SimpleState<T> => {
 
     const proxy = !isProduction() ? deepProxy(obj, traps) : obj;
 
-    const update = (fn: (any) => void ) => {
+    const update = (fn: (state: T) => void ) => {
         if (!isProduction() && getIsUpdateable(proxy)) {
             throw new Error("Can't call update on State already being updated!");
         }
@@ -109,7 +108,7 @@ const createState =  <T>(obj: any): SimpleState<T> => {
         return proxy;
     };
 
-    const unwrap = (entry?: any) => entry ?
+    const unwrap = (entry?: Record<string, any>) => entry ?
         //simply clone the provided object (if its a proxy)
         unwrapProxy(entry) :
         //unwrap entire proxy state

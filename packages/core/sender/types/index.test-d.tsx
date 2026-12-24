@@ -1,4 +1,4 @@
-import send, { OnProgress } from "./index";
+import send, { OnProgress } from "../lib/types";
 import { createBatchItem } from "@rpldy/shared";
 
 const batchItem = createBatchItem({ name: "test.png", size: 123, type: "image", lastModified: 1234 }, "b1");

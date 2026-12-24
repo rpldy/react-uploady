@@ -1,4 +1,3 @@
-// @flow
 import { logger, FILE_STATES, request, parseResponseHeaders, pick, merge, isPromise } from "@rpldy/shared";
 import { XHR_SENDER_TYPE } from "../consts";
 import MissingUrlError from "../MissingUrlError";
@@ -8,10 +7,10 @@ import type {
 	BatchItem,
 	UploadData,
     Headers,
-    FILE_STATES as FileStatesType,
+    SendOptions,
 } from "@rpldy/shared";
 
-import type { OnProgress, SendResult, SendOptions, XhrSendConfig } from "../types";
+import type { OnProgress, SendMethod, XhrSendConfig } from "../types";
 
 type SendRequest = {
 	url: string,
@@ -24,7 +23,7 @@ type SendRequest = {
 export const SUCCESS_CODES = [200, 201, 202, 203, 204];
 
 const getRequestData = (items: BatchItem[], options: SendOptions) => {
-	let data;
+	let data: unknown;
 
 	if (options.sendWithFormData) {
 		logger.debugLog(`uploady.sender: sending ${items.length} item(s) as form data`);
@@ -42,20 +41,20 @@ const getRequestData = (items: BatchItem[], options: SendOptions) => {
 	return data;
 };
 
-const makeRequest = (items: BatchItem[], url: string, options: SendOptions, onProgress: ?OnProgress, config: ?XhrSendConfig): SendRequest => {
-    let xhr;
+const makeRequest = (items: BatchItem[], url: string, options: SendOptions, onProgress?: OnProgress, config?: XhrSendConfig): SendRequest => {
+    let xhr!: XMLHttpRequest;
 
     const data = config?.getRequestData ?
         config.getRequestData(items, options) :
         getRequestData(items, options);
 
-    const issueRequest = (requestUrl: string = url, requestData: any = data, requestOptions: ?any) => {
+    const issueRequest = (requestUrl: string = url, requestData: unknown = data, requestOptions?: Record<string, any>) => {
         const resolvedRequestOptions = merge({
             ...pick(options, ["method", "headers", "withCredentials"]),
-            preSend: (req) => {
+            preSend: (req: XMLHttpRequest) => {
                 req.upload.onprogress = (e) => {
                     if (e.lengthComputable && onProgress) {
-                        onProgress(e, items.slice());
+                        onProgress(e, items.slice() as unknown as Record<string, unknown>[]);
                     }
                 };
             },
@@ -82,8 +81,8 @@ const makeRequest = (items: BatchItem[], url: string, options: SendOptions, onPr
 	};
 };
 
-const parseResponseJson = (response: string, headers: ?Headers, options: SendOptions): string | Object => {
-	let parsed = response;
+const parseResponseJson = (response: string, headers: Headers | undefined, options: SendOptions): unknown => {
+	let parsed: unknown = response;
 
 	const ct = headers?.["content-type"];
 
@@ -97,7 +96,7 @@ const parseResponseJson = (response: string, headers: ?Headers, options: SendOpt
 	return parsed;
 };
 
-const checkIsResponseSuccessful = (xhr: XMLHttpRequest, options: SendOptions) => {
+const checkIsResponseSuccessful = (xhr: XMLHttpRequest, options: SendOptions): Promise<boolean> => {
     const isSuccess = options.isSuccessfulCall ?
         options.isSuccessfulCall(xhr) :
         SUCCESS_CODES.includes(xhr.status);
@@ -115,7 +114,7 @@ const processResponse = (sendRequest: SendRequest, options: SendOptions): Promis
 
             return checkIsResponseSuccessful(xhr, options)
                 .then((isSuccess) => {
-                    const state: FileStatesType = isSuccess ? FILE_STATES.FINISHED : FILE_STATES.ERROR;
+                    const state = isSuccess ? FILE_STATES.FINISHED : FILE_STATES.ERROR;
                     const status = xhr.status;
                     const resHeaders = parseResponseHeaders(xhr);
 
@@ -165,13 +164,8 @@ const abortRequest = (sendRequest: SendRequest) => {
 	return abortCalled;
 };
 
-const getXhrSend = (config?: XhrSendConfig): ((
-  items: Array<BatchItem>,
-  url: ?string,
-  options: SendOptions,
-  onProgress?: OnProgress
-) => SendResult) =>
-    (items: BatchItem[], url: ?string, options: SendOptions, onProgress?: OnProgress): SendResult => {
+const getXhrSend = (config?: XhrSendConfig): SendMethod =>
+    (items, url, options, onProgress) => {
         if (!url) {
             throw new MissingUrlError(XHR_SENDER_TYPE);
         }

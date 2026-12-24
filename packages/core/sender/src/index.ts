@@ -1,9 +1,8 @@
-// @flow
 import getXhrSend from "./xhrSender/xhrSender";
 import { XHR_SENDER_TYPE } from "./consts";
-import type { SendMethod, SendOptions } from "./types";
+import type { SendMethod } from "./types";
 
-const send: SendMethod<SendOptions> = getXhrSend();
+const send: SendMethod = getXhrSend();
 
 export default send;
 
@@ -21,5 +20,6 @@ export type {
     SenderProgressEvent,
     SendOptions,
     SendResult,
+    XhrSendConfig,
 } from "./types";
 

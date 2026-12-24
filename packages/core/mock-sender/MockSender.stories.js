@@ -7,7 +7,7 @@ import {
     type CsfExport,
 } from "../../../story-helpers";
 import createUploader, { type UploadyUploaderType } from "@rpldy/uploader";
-import { getMockSenderEnhancer } from "./src";
+import { getMockSenderEnhancer } from "@rpldy/mock-sender";
 
 import Readme from "./MockSender.storydoc.mdx";
 import type { Node } from "react";

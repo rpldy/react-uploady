@@ -10,6 +10,7 @@
   "references": [
     { "path": "../shared" },
     { "path": "../life-events" },
-    { "path": "../sender" }
+    { "path": "../sender" },
+    { "path": "../raw-uploader" }
   ]
 }

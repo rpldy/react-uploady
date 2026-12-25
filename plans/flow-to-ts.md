@@ -82,7 +82,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
 | 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. All done (findings below). |
-| 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
+| 3 | `raw-uploader`, `chunked-sender` | 2, 19 | `raw-uploader` done (findings below). |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). Add `{ "path": "../uploader" }` to `mock-sender/tsconfig.json`'s references (see `mock-sender` findings). |
 | 6 | `retry`, `tus-sender` | 4, 23 | |
@@ -129,11 +129,20 @@ Follows the internal dependency graph; each step only depends on packages above 
 
 ## Step 2 findings (`mock-sender`)
 
-- **Breaks D1**: `getMockSenderEnhancer` imports `UploaderEnhancer`/`UploaderType` from `@rpldy/uploader` (step 5). Per D7 these resolve through uploader's hand-written `types/index.d.ts` (and raw-uploader's, which imports `life-events`), so `tsconfig.json` references `shared`, `life-events` and `sender`; checked with a clean `tsc -b packages/core/mock-sender` after deleting every `lib/types`. Once `uploader` is converted its types live in `lib/types`, so that PR must add `uploader` to mock-sender's references. The Flow source's generic `UploaderEnhancer<UploaderCreateOptions>` becomes the `.d.ts`'s non-generic `UploaderEnhancer`.
+- **Breaks D1**: `getMockSenderEnhancer` imports `UploaderEnhancer`/`UploaderType` from `@rpldy/uploader` (step 5). Per D7 these resolve through uploader's hand-written `types/index.d.ts` (and raw-uploader's, which imports `life-events`), so `tsconfig.json` references `shared`, `life-events` and `sender` (plus `raw-uploader` since step 3); checked with a clean `tsc -b packages/core/mock-sender` after deleting every `lib/types`. Once `uploader` is converted its types live in `lib/types`, so that PR must add `uploader` to mock-sender's references. The Flow source's generic `UploaderEnhancer<UploaderCreateOptions>` becomes the `.d.ts`'s non-generic `UploaderEnhancer`.
 - **Conversion choices**: the published shape follows the old `types/index.d.ts`: `MockSender` (`send: SendMethod`, so `onProgress` is optional and `url` is `string | undefined`) is in `src/types.ts` and returned by `createMockSender`. The two Flow suppressions became casts (`as unknown as XMLHttpRequest` for the fake xhr, `items` as `Record<string, unknown>[]` for `OnProgress`, as in `xhrSender`). `@rpldy/sender` and `@rpldy/uploader` stay devDependencies although the published types import them (the old `.d.ts` already did). Built output unchanged apart from comments.
 - **Flow stub**: `MockSender.stories.js` is `@flow` and imported `./src`, which Flow can't resolve once it's `index.ts`; it now imports `@rpldy/mock-sender` (as `story-helpers` already does) and the stub types everything as `any`.
 - **API gate**: nothing removed. `MockOptions` is a type alias now (was an interface). `createMockSender`'s `options` is optional (it always was at runtime). Newly public name: `MOCK_SENDER_TYPE` (already exported at runtime).
 - Coverage: lines 100% (69/69). `mockSender.ts` 31/32 branches: the false side of `if (cancelRequest)` can't be reached (the promise executor sets it synchronously); the Flow source had the same gap (23/24).
+
+## Step 3 findings (`raw-uploader`)
+
+- **Types only**: the package has no runtime code. The Flow source exported generic `UploaderType<T>`/`UploaderEnhancer<T>` while the old `types/index.d.ts` exported different names (`RawUploaderType`, `RawUploaderEnhancer`, `PendingBatch`, `UploadAddMethod`, `RegisterExtensionMethod`). Both are kept: the generics carry the `.d.ts` member types and `RawUploaderType = UploaderType<RawCreateOptions>`, `RawUploaderEnhancer = UploaderEnhancer<RawCreateOptions>` (structurally the same as before). `RawCreateOptions` stays an interface (uploader's `.d.ts` extends it). `Trigger<any>` as in the `.d.ts` (Flow had `unknown`).
+- **Open: `createRawUploader`** is declared by the old `.d.ts` (and used by `abort`'s type test) but doesn't exist at runtime. Kept as `export declare const` so nothing is removed; dropping it is a 2.0 break for the maintainer to decide.
+- **`mock-sender` now references `raw-uploader`**: it reaches `@rpldy/raw-uploader` through uploader's hand-written `.d.ts`, which now resolves to the generated `lib/types`. Without the reference a clean `tsc -b packages/core/mock-sender` loads no raw-uploader declarations and, under `skipLibCheck`, the import silently becomes `any` (checked with `--listFiles` after deleting every `lib/types`).
+- **Flow stub** is the Flow source's `types.js` verbatim: `abort` spreads `RawCreateOptions` into exact types and `uploader` passes its options type to the generics.
+- **API gate**: nothing removed, no signature changes (`add`/`upload` options stay `UploadOptions | undefined` as in the `.d.ts`; only the Flow stub accepts `null`). Newly public names: `UploaderType`, `UploaderEnhancer` (generic). No runtime exports before or after: `lib/esm/index.js` was empty and is now `export {};`, `lib/cjs/index.js` gains the `__esModule` marker.
+- The type test was a TODO comment; it now checks `createRawUploader`/`RawUploaderEnhancer` from `../lib/types`.
 
 ## Step 11: cleanup (1 PR)
 

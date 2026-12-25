@@ -1,4 +1,3 @@
-// @flow
 import { MOCK_SENDER_TYPE } from "./consts";
 import createMockSender from "./mockSender";
 import getMockSenderEnhancer from "./getMockSenderEnhancer";
@@ -14,5 +13,6 @@ export {
 
 export type {
 	MockOptions,
+	MockSender,
 } from "./types";
 

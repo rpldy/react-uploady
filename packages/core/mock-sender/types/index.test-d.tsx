@@ -1,7 +1,7 @@
 import { OnProgress } from "@rpldy/sender";
 import { createBatchItem } from "@rpldy/shared";
 import createUploader from "@rpldy/uploader";
-import createMockSender, { getMockSenderEnhancer } from "./index";
+import createMockSender, { getMockSenderEnhancer } from "../lib/types";
 
 const batchItem = createBatchItem({ name: "test.png", size: 123, type: "image", lastModified: 1234 }, "b1");
 

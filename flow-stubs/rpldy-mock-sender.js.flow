@@ -1,0 +1,10 @@
+// @flow
+//@rpldy/mock-sender is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+
+export type MockOptions = any;
+export type MockSender = any;
+
+declare export var MOCK_SENDER_TYPE: string;
+declare export var createMockSender: any;
+declare export var getMockSenderEnhancer: any;
+declare export default any;

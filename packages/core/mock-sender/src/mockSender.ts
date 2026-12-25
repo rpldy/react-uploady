@@ -1,4 +1,3 @@
-// @flow
 import { logger, FILE_STATES } from "@rpldy/shared";
 import { MOCK_SENDER_TYPE } from "./consts";
 import { MOCK_DEFAULTS } from "./defaults";
@@ -12,19 +11,20 @@ import type {
     SenderProgressEvent,
 } from "@rpldy/sender";
 
-import type { MockOptions, MandatoryMockOptions, } from "./types";
+import type { MockOptions, MandatoryMockOptions, MockSender } from "./types";
 
 type MockResponse = {
-	time: number,
-	progressEvents: SenderProgressEvent[],
-    items: BatchItem[]
+    options: MandatoryMockOptions;
+	time: number;
+	progressEvents: SenderProgressEvent[];
+    items: BatchItem[];
 };
 
 type MockRequest = {
-    then: ((any) => any) => Promise<any>,
-    abort: () => boolean,
-    onProgress: (OnProgress) => void,
-}
+    then: (cb: (response: MockResponse) => any) => Promise<any>;
+    abort: () => boolean;
+    onProgress: (cb: OnProgress | undefined) => void;
+};
 
 const createRequest = (options: MandatoryMockOptions, items: BatchItem[]): MockRequest => {
 	const start = performance.now();
@@ -33,9 +33,9 @@ const createRequest = (options: MandatoryMockOptions, items: BatchItem[]): MockR
 
 	let isCancelled = false,
 		isDone = false,
-		progressCallback = null,
-		progressTimeouts = null,
-		cancelRequest = null;
+		progressCallback: OnProgress | null | undefined = null,
+		progressTimeouts: ReturnType<typeof setTimeout>[] | null = null,
+		cancelRequest: ((reason?: unknown) => void) | null = null;
 
 	const clearTimeouts = () => {
 		if (progressTimeouts) {
@@ -60,11 +60,11 @@ const createRequest = (options: MandatoryMockOptions, items: BatchItem[]): MockR
 		return true;
 	};
 
-	const onProgress = (cb: OnProgress) => {
+	const onProgress = (cb: OnProgress | undefined) => {
 		progressCallback = cb;
 	};
 
-	const p = new Promise((resolve, reject) => {
+	const p = new Promise<MockResponse>((resolve, reject) => {
 		cancelRequest = reject;
 
 		setTimeout(() => {
@@ -94,14 +94,13 @@ const createRequest = (options: MandatoryMockOptions, items: BatchItem[]): MockR
 
 					progressEventsData.push(event);
 
-					progressCallback(event, items);
+					progressCallback(event, items as unknown as Record<string, unknown>[]);
 				}
 			}, ms);
 		});
 	}
 
 	return {
-        //$FlowExpectedError[method-unbinding] flow 0.153 !!!
 		then: p.then.bind(p),
 		abort,
 		onProgress,
@@ -112,23 +111,22 @@ const getIsSuccessfulMockRequest = (
     options: MandatoryMockOptions,
     sendOptions: SendOptions,
     mockStatus: number,
-    mockResponse: Object,
-    mockHeaders: Object
-) => {
+    mockResponse: object,
+    mockHeaders: Record<string, string>
+): boolean => {
     const getIsSuccessfulCall = options.isSuccessfulCall || sendOptions.isSuccessfulCall;
 
     return getIsSuccessfulCall ?
-        //$FlowExpectedError[incompatible-call]
         getIsSuccessfulCall({
             //mimic xhr for mock sender
             readyState: 4,
             status: mockStatus,
             response: mockResponse,
             getAllResponseHeaders: () => mockHeaders,
-        } as any) : true;
+        } as unknown as XMLHttpRequest) : true;
 };
 
-const processResponse = (request: MockRequest, options: MandatoryMockOptions, sendOptions: SendOptions, url: ?string): Promise<UploadData> => {
+const processResponse = (request: MockRequest, options: MandatoryMockOptions, sendOptions: SendOptions, url: string | undefined): Promise<UploadData> => {
 	return request.then(({ items, ...mockResponse }: MockResponse) => {
 		logger.debugLog("uploady.mockSender: mock request finished successfully", items);
 
@@ -165,22 +163,14 @@ const processResponse = (request: MockRequest, options: MandatoryMockOptions, se
 		});
 };
 
-const mockSender = (options?: MockOptions): {|
-    send: (
-        items: Array<BatchItem>,
-        url: ?string,
-        sendOptions: SendOptions,
-        onProgress: OnProgress
-    ) => SendResult,
-    update: (updated: MockOptions) => void,
-|} => {
+const mockSender = (options?: MockOptions): MockSender => {
     let mockOptions: MandatoryMockOptions = { ...MOCK_DEFAULTS, ...options };
 
     const update = (updated: MockOptions) => {
         mockOptions = { ...mockOptions, ...updated };
     };
 
-    const send = (items: BatchItem[], url: ?string, sendOptions: SendOptions, onProgress: OnProgress): SendResult => {
+    const send = (items: BatchItem[], url: string | undefined, sendOptions: SendOptions, onProgress?: OnProgress): SendResult => {
         logger.debugLog("uploady.mockSender: about to make a mock request for items: ", items);
         const request = createRequest(mockOptions, items);
 

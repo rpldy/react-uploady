@@ -70,7 +70,7 @@ For package `X`:
 3. Add `packages/…/X/tsconfig.json` (extends base, `composite`, `rootDir: src`, `declarationDir: lib/types`, references to its `@rpldy` deps) and add it to `tsconfig.build.json`'s `references`.
 4. `package.json`: `types` → `lib/types/index.d.ts`, `main:dev` → `src/index.ts`, remove the `flow-bin` devDependency.
 5. Point `types/index.test-d.ts(x)` at the generated declarations; delete `types/index.d.ts`.
-6. Unconverted dependents: add `flow-stubs/rpldy-X.js.flow` and its `module.name_mapper` (D8). List what Flow code imports from `@rpldy/X` (`grep -rhoE "import (type )?\{[^}]*\} from \"@rpldy/X\"" packages`); every type name must be declared.
+6. Unconverted dependents: add `flow-stubs/rpldy-X.js.flow` and its `module.name_mapper` (D8). List what Flow code imports from `@rpldy/X` (`grep -rhoE "import (type )?\{[^}]*\} from \"@rpldy/X\"" packages`); every type name must be declared. Also check `@flow` stories that import the package's own `./src` (Flow can't resolve `index.ts`): point them at `@rpldy/X`.
 7. **API gate**: list exported names from the old hand-written `.d.ts` vs the generated `lib/types/index.d.ts` and put the diff in the PR description. Nothing may be *removed*; additions follow D9.
 8. Verify: `pnpm flow && pnpm lint && pnpm vitest:cov && pnpm types && pnpm build && pnpm bundle:prod && pnpm sb:build:internal`, plus the cypress e2e for UI packages. Coverage for the package stays at 100%; the line/branch *counts* change because v8 instruments the TS-transformed output differently (shared: 106 → 162 lines, 101 → 134 branches, all covered).
 
@@ -81,10 +81,10 @@ Follows the internal dependency graph; each step only depends on packages above 
 | Step | Package(s) | src files | Notes |
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
-| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. `simple-state`, `safe-storage`, `life-events`, `sender` done (findings below). |
+| 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. All done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
-| 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). |
+| 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). Add `{ "path": "../uploader" }` to `mock-sender/tsconfig.json`'s references (see `mock-sender` findings). |
 | 6 | `retry`, `tus-sender` | 4, 23 | |
 | 7 | `shared-ui` | 21 | First `.tsx`; React types (`RefObject`, context). |
 | 8 | `uploady` | 4 | |
@@ -126,6 +126,14 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** keeps the Flow source's types and signatures (inexact `SendOptions`, generic `SendMethod`): 19 Flow source files (24 with tests) in `uploader`, `chunked-sender`, `tus-sender`, `mock-sender` and `chunked-uploady` import them, and `chunked-sender`'s `ChunkedSendOptions` spreads `SendOptions`. `XhrSendConfig` is `any` (no Flow consumer).
 - **API gate**: nothing removed. `XhrSendConfig` is a type alias now (was an interface) and its `preRequestHandler` declares all the arguments it gets at runtime (`items`, `url`, `options`, `onProgress`, `config`; the old `.d.ts` only declared `issueRequest`). `SendMethod` gains the optional type parameter. Newly public names: `XHR_SENDER_TYPE`, `MissingUrlError` (both already exported at runtime).
 - Coverage: 100% (93/93 lines, 56/56 branches).
+
+## Step 2 findings (`mock-sender`)
+
+- **Breaks D1**: `getMockSenderEnhancer` imports `UploaderEnhancer`/`UploaderType` from `@rpldy/uploader` (step 5). Per D7 these resolve through uploader's hand-written `types/index.d.ts` (and raw-uploader's, which imports `life-events`), so `tsconfig.json` references `shared`, `life-events` and `sender`; checked with a clean `tsc -b packages/core/mock-sender` after deleting every `lib/types`. Once `uploader` is converted its types live in `lib/types`, so that PR must add `uploader` to mock-sender's references. The Flow source's generic `UploaderEnhancer<UploaderCreateOptions>` becomes the `.d.ts`'s non-generic `UploaderEnhancer`.
+- **Conversion choices**: the published shape follows the old `types/index.d.ts`: `MockSender` (`send: SendMethod`, so `onProgress` is optional and `url` is `string | undefined`) is in `src/types.ts` and returned by `createMockSender`. The two Flow suppressions became casts (`as unknown as XMLHttpRequest` for the fake xhr, `items` as `Record<string, unknown>[]` for `OnProgress`, as in `xhrSender`). `@rpldy/sender` and `@rpldy/uploader` stay devDependencies although the published types import them (the old `.d.ts` already did). Built output unchanged apart from comments.
+- **Flow stub**: `MockSender.stories.js` is `@flow` and imported `./src`, which Flow can't resolve once it's `index.ts`; it now imports `@rpldy/mock-sender` (as `story-helpers` already does) and the stub types everything as `any`.
+- **API gate**: nothing removed. `MockOptions` is a type alias now (was an interface). `createMockSender`'s `options` is optional (it always was at runtime). Newly public name: `MOCK_SENDER_TYPE` (already exported at runtime).
+- Coverage: lines 100% (69/69). `mockSender.ts` 31/32 branches: the false side of `if (cancelRequest)` can't be reached (the promise executor sets it synchronously); the Flow source had the same gap (23/24).
 
 ## Step 11: cleanup (1 PR)
 

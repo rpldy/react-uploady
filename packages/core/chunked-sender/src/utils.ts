@@ -1,23 +1,19 @@
-// @flow
 import { merge, hasWindow } from "@rpldy/shared";
 import { DEFAULT_OPTIONS } from "./defaults";
 
 import type { FileLike } from "@rpldy/shared";
 import type { ChunkedOptions, MandatoryChunkedOptions } from "./types";
 
-const getMandatoryOptions = (options: ?ChunkedOptions): MandatoryChunkedOptions =>
-    merge({}, DEFAULT_OPTIONS, options);
+const getMandatoryOptions = (options?: ChunkedOptions | null): MandatoryChunkedOptions =>
+    merge({}, DEFAULT_OPTIONS, options) as MandatoryChunkedOptions;
 
-let sliceMethod = null;
+let sliceMethod: Blob["slice"] | null = null;
 
 const isChunkingSupported = (): boolean => {
     sliceMethod = null;
     if (hasWindow() && "Blob" in window) {
-        //$FlowExpectedError[method-unbinding] flow 0.153 !!!
         sliceMethod = Blob.prototype.slice ||
-            // $FlowFixMe[prop-missing] flow doesnt know webkitSlice
             (Blob.prototype as any).webkitSlice ||
-            // $FlowFixMe[prop-missing] flow doesnt know mozSlice
             (Blob.prototype as any).mozSlice;
     }
 
@@ -26,9 +22,9 @@ const isChunkingSupported = (): boolean => {
 
 const CHUNKING_SUPPORT: boolean = isChunkingSupported();
 
-const getChunkDataFromFile = (file: FileLike, start: number, end: number): ?Blob => {
-    // $FlowExpectedError[invalid-this-arg] sliceMethod is read from Blob.prototype
-    const blob = sliceMethod?.call(file, start, end, file.type);
+const getChunkDataFromFile = (file: FileLike, start: number, end: number): Blob | undefined => {
+    //sliceMethod is read from Blob.prototype, FileLike may be a File or a react-native file object
+    const blob = sliceMethod?.call(file as unknown as Blob, start, end, file.type) as (Blob & { name?: string; lastModified?: number }) | undefined;
 
     if (blob) {
         blob.name = file.name;

@@ -82,9 +82,9 @@ Follows the internal dependency graph; each step only depends on packages above 
 |------|------------|-----------|-------|
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
 | 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. All done (findings below). |
-| 3 | `raw-uploader`, `chunked-sender` | 2, 19 | `raw-uploader` done (findings below). |
+| 3 | `raw-uploader`, `chunked-sender` | 2, 19 | Both done (findings below). |
 | 4 | `abort` | 5 | 2 Flow suppressions. |
-| 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). Add `{ "path": "../uploader" }` to `mock-sender/tsconfig.json`'s references (see `mock-sender` findings). |
+| 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). Add `{ "path": "../uploader" }` to `mock-sender/tsconfig.json`'s and `chunked-sender/tsconfig.json`'s references (see their findings). |
 | 6 | `retry`, `tus-sender` | 4, 23 | |
 | 7 | `shared-ui` | 21 | First `.tsx`; React types (`RefObject`, context). |
 | 8 | `uploady` | 4 | |
@@ -143,6 +143,16 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** is the Flow source's `types.js` verbatim: `abort` spreads `RawCreateOptions` into exact types and `uploader` passes its options type to the generics.
 - **API gate**: nothing removed, no signature changes (`add`/`upload` options stay `UploadOptions | undefined` as in the `.d.ts`; only the Flow stub accepts `null`). Newly public names: `UploaderType`, `UploaderEnhancer` (generic). No runtime exports before or after: `lib/esm/index.js` was empty and is now `export {};`, `lib/cjs/index.js` gains the `__esModule` marker.
 - The type test was a TODO comment; it now checks `createRawUploader`/`RawUploaderEnhancer` from `../lib/types`.
+
+## Step 3 findings (`chunked-sender`)
+
+- **Breaks D1 like `mock-sender`**: `getChunkedEnhancer` types against uploader's hand-written `.d.ts` (non-generic `UploaderEnhancer`/`UploaderType`), so `tsconfig.json` references `shared`, `simple-state`, `life-events`, `sender` and `raw-uploader`; checked with a clean `tsc -b packages/core/chunked-sender --listFiles` after deleting every `lib/types` (raw-uploader's and life-events' generated declarations are loaded). The `uploader` PR must add it to the references.
+- **Conversion choices**: `CHUNK_EVENTS` is a TS `enum` (the old `.d.ts` declared one), frozen with `devFreeze` right after declaration as the Flow version was (so production still doesn't freeze it). `trigger` is shared's `Trigger<any>` throughout (what `triggerUpdater` and uploader's `UploaderEnhancer` take) instead of life-events' `TriggerMethod`, which removes casts. `ChunkedSender.send` is `SendMethod<ChunkedSendOptions>` (Flow's generic; plain `SendOptions` still fits since `startByte` is optional) and `ChunkedSendOptions = SendOptions & { startByte?: number }`. The Flow suppressions in `utils` became casts; `OnProgress`'s `Record<string, unknown>[]` gets the `xhrSender`-style casts for items and chunks. Built output unchanged apart from comments, line breaks, the enum's codegen and one dropped unused arrow parameter.
+- **Open: `createChunkedSender`'s `trigger`** is optional in the published types (the old `.d.ts` omitted it and the type test calls it with options only), but chunked sends need it at runtime (`triggerUpdater` calls it). Kept optional with one cast at the boundary, no runtime guard; making it required is a 2.0 break for the maintainer to decide.
+- **Open: `hasWindow`** is declared by the old `.d.ts` but was never exported at runtime. Kept as `export declare const` (like `createRawUploader`) so nothing is removed.
+- **Flow stub** is the Flow source's `types.js` plus the values with their Flow signatures: `tus-sender` spreads `ChunkedOptions` and imports `ChunkedSender`/`ChunkedSendOptions`, `chunked-uploady` types its props and event hooks with the event data types. `createChunkedSender` is `any`, as Flow saw it before (it was re-exported through `chunkedSender/index.js`, which had no `@flow` header; typing it makes `tus-sender` fail on its inexact `TusOptions`). `ChunkedSender.stories.js` imports `@rpldy/chunked-sender` instead of `./src`.
+- **API gate**: nothing removed. `ChunkedOptions` is a type alias now (was an interface). `createChunkedSender`'s `options` accepts `undefined`/`null` and it takes the optional `trigger` (both already so at runtime); `ChunkedSender.send` accepts `startByte` in its options. Newly public names: `CHUNKED_SENDER_TYPE`, `CHUNKED_DEFAULT_OPTIONS` (both already exported at runtime) and the types `MandatoryChunkedOptions`, `ChunkedSendOptions`, `OnProgress`, `SendOptions`, `SendResult`.
+- Coverage: lines 100% (203/203). Branches 89/91: the same 2 uncovered branches in `sendChunk` as in the Flow source (78/80).
 
 ## Step 11: cleanup (1 PR)
 

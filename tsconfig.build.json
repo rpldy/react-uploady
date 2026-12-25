@@ -7,6 +7,7 @@
     { "path": "packages/core/life-events" },
     { "path": "packages/core/sender" },
     { "path": "packages/core/mock-sender" },
-    { "path": "packages/core/raw-uploader" }
+    { "path": "packages/core/raw-uploader" },
+    { "path": "packages/core/chunked-sender" }
   ]
 }

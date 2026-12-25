@@ -1,4 +1,3 @@
-// @flow
 import createState from "@rpldy/simple-state";
 
 import type { ChunkedSendOptions, MandatoryChunkedOptions } from "../types";
@@ -6,7 +5,7 @@ import type { Chunk, ChunkedState, State } from "./types";
 
 const getChunkedState = (
     chunks: Chunk[],
-    url: ?string,
+    url: string | null | undefined,
     sendOptions: ChunkedSendOptions,
     chunkedOptions: MandatoryChunkedOptions
 ): ChunkedState => {
@@ -28,7 +27,7 @@ const getChunkedState = (
 
     const getState = (): State => state;
 
-    const updateState = (updater: (State) => void) => {
+    const updateState = (updater: (state: State) => void) => {
         update(updater);
     };
 

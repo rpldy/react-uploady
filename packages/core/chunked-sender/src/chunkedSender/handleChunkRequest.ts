@@ -1,11 +1,9 @@
-// @flow
 import { FILE_STATES, logger, pick } from "@rpldy/shared";
 import { unwrap } from "@rpldy/simple-state";
 import { CHUNK_EVENTS } from "../consts";
 
-import type { BatchItem, UploadData } from "@rpldy/shared";
+import type { BatchItem, Trigger, UploadData } from "@rpldy/shared";
 import type { OnProgress, SendResult } from "@rpldy/sender";
-import type { TriggerMethod } from "@rpldy/life-events";
 import type { ChunkedState } from "./types";
 
 const handleChunkRequest = (
@@ -13,7 +11,7 @@ const handleChunkRequest = (
     item: BatchItem,
     chunkId: string,
     chunkSendResult: SendResult,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
     onProgress: OnProgress,
 ): Promise<void> => {
     chunkedState.updateState((state) => {
@@ -47,7 +45,7 @@ const handleChunkRequest = (
                     const chunkSize = finishedChunk.end - finishedChunk.start;
 
                     //issue progress event when chunk finished uploading, so item progress data is updated
-                    onProgress({ loaded: chunkSize, total: item.file.size }, [finishedChunk]);
+                    onProgress({ loaded: chunkSize, total: item.file.size }, [finishedChunk] as unknown as Record<string, unknown>[]);
 
                     trigger(CHUNK_EVENTS.CHUNK_FINISH, {
                         chunk: pick(finishedChunk, ["id", "start", "end", "index", "attempt"]),

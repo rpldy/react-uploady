@@ -1,4 +1,3 @@
-// @flow
 import {
     triggerUpdater,
     createBatchItem,
@@ -13,13 +12,12 @@ import { getChunkDataFromFile } from "../utils";
 import { CHUNK_EVENTS } from "../consts";
 import ChunkedSendError from "./ChunkedSendError";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { OnProgress, SendResult, SenderProgressEvent } from "@rpldy/sender";
-import type { TriggerMethod } from "@rpldy/life-events";
+import type { BatchItem, FileLike, Trigger } from "@rpldy/shared";
+import type { OnProgress, SendOptions, SendResult, SenderProgressEvent } from "@rpldy/sender";
 import type { ChunkStartEventData } from "../types";
 import type { Chunk, ChunkedState } from "./types";
 
-const getContentRangeValue = (chunk: Chunk, data: ?Blob, item: BatchItem) =>
+const getContentRangeValue = (chunk: Chunk, data: Blob | null | undefined, item: BatchItem) =>
     data && `bytes ${chunk.start}-${chunk.start + data.size - 1}/${item.file.size}`;
 
 const mergeWithUndefined = getMerge({ undefinedOverwrites: true });
@@ -40,11 +38,11 @@ const uploadChunkWithUpdatedData = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
 ): Promise<SendResult> => {
     const state = chunkedState.getState();
-    const unwrappedOptions = unwrap(state.sendOptions);
-    const headers = { ...unwrappedOptions.headers };
+    const unwrappedOptions = unwrap(state.sendOptions) as SendOptions;
+    const headers: Record<string, any> = { ...unwrappedOptions.headers };
 
 
     if (state.sendWithRangeHeader !== false) {
@@ -58,10 +56,11 @@ const uploadChunkWithUpdatedData = (
         headers,
     };
 
-    const chunkItem = createBatchItem(chunk.data, chunk.id);
+    //getChunkDataFromFile copies the file's name and lastModified onto the chunk blob
+    const chunkItem = createBatchItem(chunk.data as unknown as FileLike, chunk.id);
 
     const onChunkProgress = (e: SenderProgressEvent) => {
-        onProgress(e, [chunk]);
+        onProgress(e, [chunk] as unknown as Record<string, unknown>[]);
     };
 
     const chunkIndex = state.chunks.indexOf(chunk);
@@ -77,8 +76,8 @@ const uploadChunkWithUpdatedData = (
         totalCount: state.chunkCount,
         //TODO: should expose chunk_progress event instead of passing callback like this
         onProgress,
-    }) as any as Promise<?ChunkStartEventData>)
-        .then((response: ?ChunkStartEventData | boolean) => {
+    }) as unknown as Promise<ChunkStartEventData | boolean | null | undefined>)
+        .then((response) => {
             let result;
             const updatedData = typeof response === "boolean" ? (response === false ? { stop: true } : {}) : ((response as any) || {});
 
@@ -101,11 +100,11 @@ const sendChunk = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
 ): SendResult => {
     if (!chunk.data) {
         //slice the chunk based on bit position
-        chunkedState.updateState((state) => {
+        chunkedState.updateState(() => {
             chunk.data = getChunkDataFromFile(item.file, chunk.start, chunk.end);
         });
     }

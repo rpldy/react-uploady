@@ -48,7 +48,7 @@ module.name_mapper='^@rpldy/life-events$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-li
 module.name_mapper='^@rpldy/sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-sender.js.flow'
 module.name_mapper='^@rpldy/mock-sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-mock-sender.js.flow'
 
-module.name_mapper='^@rpldy/raw-uploader$' -> '<PROJECT_ROOT>/packages/core/raw-uploader/src/index.js'
+module.name_mapper='^@rpldy/raw-uploader$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-raw-uploader.js.flow'
 module.name_mapper='^@rpldy/abort$' -> '<PROJECT_ROOT>/packages/core/abort/src/index.js'
 module.name_mapper='^@rpldy/chunked-sender$' -> '<PROJECT_ROOT>/packages/core/chunked-sender/src/index.js'
 module.name_mapper='^@rpldy/uploader$' -> '<PROJECT_ROOT>/packages/core/uploader/src/index.js'

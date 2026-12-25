@@ -1,4 +1,6 @@
 // @flow
+//@rpldy/raw-uploader is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+//keeps the Flow source's types: abort spreads RawCreateOptions and uploader passes its options type to UploaderType/UploaderEnhancer
 import type { Trigger, UploadInfo, UploadOptions } from "@rpldy/shared";
 import type { OffMethod, OnAndOnceMethod } from "@rpldy/life-events";
 

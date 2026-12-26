@@ -1,4 +1,3 @@
-// @flow
 import type { Batch } from "@rpldy/shared";
 import type { AbortsMap } from "./types";
 

@@ -83,7 +83,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | 1 | `shared` | 26 | **Spike, done**: D3, D5, D8 validated; findings below and in step 0. |
 | 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. All done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | Both done (findings below). |
-| 4 | `abort` | 5 | 2 Flow suppressions. |
+| 4 | `abort` | 5 | Done (findings below). |
 | 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). Add `{ "path": "../uploader" }` to `mock-sender/tsconfig.json`'s and `chunked-sender/tsconfig.json`'s references (see their findings). |
 | 6 | `retry`, `tus-sender` | 4, 23 | |
 | 7 | `shared-ui` | 21 | First `.tsx`; React types (`RefObject`, context). |
@@ -153,6 +153,15 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** is the Flow source's `types.js` plus the values with their Flow signatures: `tus-sender` spreads `ChunkedOptions` and imports `ChunkedSender`/`ChunkedSendOptions`, `chunked-uploady` types its props and event hooks with the event data types. `createChunkedSender` is `any`, as Flow saw it before (it was re-exported through `chunkedSender/index.js`, which had no `@flow` header; typing it makes `tus-sender` fail: exact `ChunkedOptions` rejects `TusOptions`' extra properties). `ChunkedSender.stories.js` imports `@rpldy/chunked-sender` instead of `./src`.
 - **API gate**: nothing removed. `ChunkedOptions` is a type alias now (was an interface). `createChunkedSender`'s `options` accepts `undefined`/`null` and it takes the optional `trigger` (both already so at runtime); `ChunkedSender.send` accepts `startByte` in its options. Newly public names: `CHUNKED_SENDER_TYPE`, `CHUNKED_DEFAULT_OPTIONS` (both already exported at runtime) and the types `MandatoryChunkedOptions`, `ChunkedSendOptions`, `OnProgress`, `SendOptions`, `SendResult`.
 - Coverage: lines 100% (203/203). Branches 89/91: 2 uncovered in `sendChunk`; the Flow source also had 2 uncovered there (78/80).
+
+## Step 4 findings (`abort`)
+
+- **D1 holds**: src only imports `shared` and `raw-uploader` (both converted), so `tsconfig.json` references `shared`, `life-events` (raw-uploader's declarations import it) and `raw-uploader`; checked with a clean `tsc -b packages/core/abort --listFiles` after deleting every `lib/types`. `@rpldy/simple-state` is a declared dependency but src never imports it; left as is.
+- **Conversion choices**: `getAbortEnhancer` keeps the Flow source's generic as `<T extends RawCreateOptions = RawCreateOptions>() => UploaderEnhancer<T>`: the default makes `getAbortEnhancer()` the old `.d.ts`'s `RawUploaderEnhancer` (a plain `<T>` would infer `unknown`, and `UploaderType<T>` is invariant). The positional Flow function types (`AbortBatchMethod`, `AbortAllMethod`, `AbortItemMethod`) got parameter names, `InExactRawCreateOptions` became `RawCreateOptions`, and `CreateOptionsWithAbort` is `RawCreateOptions & AbortMethodsOptions`. The `flat` suppression is gone (`lib: esnext`); the `update(… as any)` suppression stays a cast. Built output unchanged apart from comments and the local binding name in `index`.
+- **Open: the named `getAbortEnhancer` export** is declared by the old `.d.ts` but `index` only had the default export at runtime. Kept as `export declare const` (like `hasWindow`/`createRawUploader`) so nothing is removed; adding it at runtime or dropping it from the types is for the maintainer to decide.
+- **Flow stub** is the Flow source's `types.js` verbatim plus the generic default export: `uploader` spreads `CreateOptionsWithAbort` into its exact options, uses `AbortsMap` and calls `getAbortEnhancer()`.
+- **API gate**: nothing removed. `getAbortEnhancer` gains the optional type parameter (same type when omitted). Newly public names (`abort` is an internal package): the types `AbortMethod`, `AbortsMap`, `AbortAllMethod`, `AbortBatchMethod`, `AbortResult`, `AbortItemMethod`, `CreateOptionsWithAbort` (already exported from the Flow `index`). The type test is unchanged apart from its import path.
+- Coverage: 100% (44/44 lines, 20/20 branches).
 
 ## Step 11: cleanup (1 PR)
 

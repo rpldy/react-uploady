@@ -49,7 +49,7 @@ module.name_mapper='^@rpldy/sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-sender.
 module.name_mapper='^@rpldy/mock-sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-mock-sender.js.flow'
 
 module.name_mapper='^@rpldy/raw-uploader$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-raw-uploader.js.flow'
-module.name_mapper='^@rpldy/abort$' -> '<PROJECT_ROOT>/packages/core/abort/src/index.js'
+module.name_mapper='^@rpldy/abort$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-abort.js.flow'
 module.name_mapper='^@rpldy/chunked-sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-chunked-sender.js.flow'
 module.name_mapper='^@rpldy/uploader$' -> '<PROJECT_ROOT>/packages/core/uploader/src/index.js'
 

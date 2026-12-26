@@ -1,5 +1,7 @@
 // @flow
-import type { RawCreateOptions } from "@rpldy/raw-uploader";
+//@rpldy/abort is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+//keeps the Flow source's types: uploader spreads CreateOptionsWithAbort into its exact options and uses AbortsMap
+import type { RawCreateOptions, UploaderEnhancer } from "@rpldy/raw-uploader";
 import type { Batch, BatchItem, UploadData,  } from "@rpldy/shared";
 
 export type FinalizeRequestMethod = (id: string, data: UploadData) => void;
@@ -30,3 +32,5 @@ export type CreateOptionsWithAbort = {|
     ...RawCreateOptions,
     ...AbortMethodsOptions,
 |};
+
+declare export default <T>() => UploaderEnhancer<T>;

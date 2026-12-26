@@ -1,4 +1,4 @@
-import getAbortEnhancer from "./index";
+import getAbortEnhancer from "../lib/types";
 import { createRawUploader } from "@rpldy/raw-uploader";
 
 const testEnhancer = (): void => {

@@ -342,9 +342,6 @@ importers:
       '@rpldy/uploader':
         specifier: workspace:*
         version: link:../uploader
-      flow-bin:
-        specifier: ^0.339.0
-        version: 0.339.0
 
   packages/core/life-events:
     dependencies:

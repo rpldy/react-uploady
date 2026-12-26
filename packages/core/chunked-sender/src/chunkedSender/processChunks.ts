@@ -1,4 +1,3 @@
-// @flow
 import { logger } from "@rpldy/shared";
 import getChunks from "./getChunks";
 import sendChunks from "./sendChunks";
@@ -8,9 +7,8 @@ import getChunkedState from "./getChunkedState";
 
 import type { BatchItem, UploadData } from "@rpldy/shared";
 import type { OnProgress, SendResult, SenderProgressEvent } from "@rpldy/sender";
-import type { TriggerMethod } from "@rpldy/life-events";
 import type { MandatoryChunkedOptions, ChunkedSendOptions } from "../types";
-import type { ChunksSendResponse, Chunk, ChunkedState } from "./types";
+import type { ChunksSendResponse, Chunk, ChunkedState, ChunkedTrigger } from "./types";
 
 export const abortChunkedRequest = (chunkedState: ChunkedState, item: BatchItem): boolean => {
     logger.debugLog(`chunkedSender: aborting chunked upload for item: ${item.id}`);
@@ -35,12 +33,12 @@ export const startProcessing = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    trigger: TriggerMethod,
+    trigger: ChunkedTrigger,
 ): ChunksSendResponse => {
-    const onChunkProgress = (e: SenderProgressEvent, chunks: Chunk[]) => {
+    const onChunkProgress = (e: SenderProgressEvent, chunks: Record<string, unknown>[]) => {
         //we only ever send one chunk per request
-        const progressData = processChunkProgressData(chunkedState, item, chunks[0].id, e.loaded);
-        onProgress(progressData, [item]);
+        const progressData = processChunkProgressData(chunkedState, item, (chunks[0] as unknown as Chunk).id, e.loaded);
+        onProgress(progressData, [item] as unknown as Record<string, unknown>[]);
     };
 
     const sendPromise = new Promise<UploadData>((resolve) => {
@@ -56,10 +54,10 @@ export const startProcessing = (
 const processChunks = (
     item: BatchItem,
     chunkedOptions: MandatoryChunkedOptions,
-    url: ?string,
+    url: string | undefined,
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
-    trigger: TriggerMethod
+    trigger: ChunkedTrigger
 ): SendResult => {
     const chunks = getChunks(item, chunkedOptions, sendOptions.startByte);
     const chunkedState = getChunkedState(chunks, url, sendOptions, chunkedOptions);

@@ -1,11 +1,10 @@
-// @flow
 import ChunkedSendError from "./ChunkedSendError";
 import type { Chunk, ChunkedState } from "./types";
 
 const getChunksToSend = (chunkedState: ChunkedState): Array<Chunk> => {
     const state = chunkedState.getState();
 
-    const chunks = [],
+    const chunks: Chunk[] = [],
         inProgressIds = Object.keys(state.requests),
         parallel = state.parallel || 1;
 

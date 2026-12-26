@@ -1,18 +1,17 @@
-// @flow
 import { logger } from "@rpldy/shared";
 import xhrSend from "@rpldy/sender";
 import { getMandatoryOptions } from "../utils";
 import processChunks from "./processChunks";
 
-import type { BatchItem } from "@rpldy/shared";
+import type { BatchItem, Trigger } from "@rpldy/shared";
 import type { OnProgress, SendResult } from "@rpldy/sender";
-import type { TriggerMethod } from "@rpldy/life-events";
 import type { ChunkedOptions, ChunkedSender, ChunkedSendOptions } from "../types";
+import type { ChunkedTrigger } from "./types";
 
-const createChunkedSender = (chunkedOptions: ?ChunkedOptions, trigger: TriggerMethod): ChunkedSender => {
+const createChunkedSender = (chunkedOptions?: ChunkedOptions | null, trigger?: Trigger<any>): ChunkedSender => {
     const options = getMandatoryOptions(chunkedOptions);
 
-    const send = (items: BatchItem[], url: ?string, sendOptions: ChunkedSendOptions, onProgress: OnProgress): SendResult => {
+    const send = (items: BatchItem[], url: string | undefined, sendOptions: ChunkedSendOptions, onProgress?: OnProgress): SendResult => {
         let result;
 
         if (!options.chunked || items.length > 1 || items[0].url || !items[0].file.size) {
@@ -25,8 +24,10 @@ const createChunkedSender = (chunkedOptions: ?ChunkedOptions, trigger: TriggerMe
                 options,
                 url,
                 sendOptions,
-                onProgress,
-                trigger);
+                //uploader always passes onProgress
+                onProgress as OnProgress,
+                //the old types/index.d.ts didn't declare trigger, so it stays optional. It's required to send chunks
+                trigger as ChunkedTrigger);
         }
 
         return result;

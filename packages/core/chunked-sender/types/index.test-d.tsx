@@ -1,4 +1,4 @@
-import getChunkedEnhancer, { createChunkedSender } from "./index";
+import getChunkedEnhancer, { createChunkedSender } from "../lib/types";
 import createUploader from "@rpldy/uploader";
 import { createBatchItem } from "@rpldy/shared";
 

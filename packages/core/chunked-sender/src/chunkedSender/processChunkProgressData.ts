@@ -1,4 +1,3 @@
-// @flow
 import type { BatchItem } from "@rpldy/shared";
 import type { ChunkedState } from "./types";
 

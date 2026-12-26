@@ -1,6 +1,11 @@
 // @flow
-import type { BatchItem, UploadData } from "@rpldy/shared";
-import type { SendMethod, SendOptions, OnProgress } from "@rpldy/sender";
+//@rpldy/chunked-sender is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+//keeps the Flow source's types: tus-sender spreads ChunkedOptions and imports ChunkedSender/ChunkedSendOptions, chunked-uploady types its props and event hooks with them
+import type { BatchItem, FileLike, UploadData } from "@rpldy/shared";
+import type { SendMethod, SendOptions, OnProgress, SendResult } from "@rpldy/sender";
+import type { UploaderEnhancer, UploaderCreateOptions } from "@rpldy/uploader";
+
+export type { OnProgress, SendOptions, SendResult };
 
 export type ChunkedOptions = {
     //whether to divide the uploaded file into chunks (default: true)
@@ -58,3 +63,16 @@ export type ChunkFinishEventData = {
     chunk: ChunkEventData,
     uploadData: UploadData,
 };
+
+declare export var CHUNK_EVENTS: Readonly<{ CHUNK_START: string, CHUNK_FINISH: string }>;
+declare export var CHUNKING_SUPPORT: boolean;
+declare export var CHUNKED_SENDER_TYPE: string;
+declare export var CHUNKED_DEFAULT_OPTIONS: MandatoryChunkedOptions;
+declare export var DEFAULT_CHUNK_SIZE: number;
+
+declare export var getChunkedEnhancer: (options: ChunkedOptions) => UploaderEnhancer<UploaderCreateOptions>;
+//any, as before: the Flow source re-exported it through chunkedSender/index.js, which had no @flow header
+declare export var createChunkedSender: any;
+declare export var getChunkDataFromFile: (file: FileLike, start: number, end: number) => ?Blob;
+
+declare export default typeof getChunkedEnhancer;

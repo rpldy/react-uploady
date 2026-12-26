@@ -11,7 +11,7 @@ import {
     type CsfExport,
     type UploadyStory,
 } from "../../../story-helpers";
-import getChunkedEnhancer, { CHUNK_EVENTS } from "./src";
+import getChunkedEnhancer, { CHUNK_EVENTS } from "@rpldy/chunked-sender";
 import Readme from "./ChunkedSender.storydoc.mdx";
 
 export const WithChunkedSender: UploadyStory = createUploadyStory(

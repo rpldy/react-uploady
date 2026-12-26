@@ -4,9 +4,9 @@ import handleChunkRequest from "./handleChunkRequest";
 import getChunksToSend from "./getChunksToSend";
 import sendChunk from "./sendChunk";
 
-import type { BatchItem, Trigger, FILE_STATES as FileStatesType } from "@rpldy/shared";
+import type { BatchItem, FILE_STATES as FileStatesType } from "@rpldy/shared";
 import type { OnProgress } from "@rpldy/sender";
-import type { Chunk, ChunkedState, State } from "./types";
+import type { Chunk, ChunkedState, State, ChunkedTrigger } from "./types";
 
 type PromiseResolve = (value: any) => void;
 
@@ -58,7 +58,7 @@ export const handleChunk = (
     onProgress: OnProgress,
     chunkResolve: PromiseResolve,
     chunk: Chunk,
-    trigger: Trigger<any>
+    trigger: ChunkedTrigger
 ): Promise<void> =>
     new Promise((resolve, reject) => {
         try {
@@ -83,7 +83,7 @@ const sendChunks = (
     item: BatchItem,
     onProgress: OnProgress,
     resolve: PromiseResolve,
-    trigger: Trigger<any>,
+    trigger: ChunkedTrigger,
 ) => {
     const state: State = chunkedState.getState();
 

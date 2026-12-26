@@ -2,16 +2,16 @@ import { FILE_STATES, logger, pick } from "@rpldy/shared";
 import { unwrap } from "@rpldy/simple-state";
 import { CHUNK_EVENTS } from "../consts";
 
-import type { BatchItem, Trigger, UploadData } from "@rpldy/shared";
+import type { BatchItem, UploadData } from "@rpldy/shared";
 import type { OnProgress, SendResult } from "@rpldy/sender";
-import type { ChunkedState } from "./types";
+import type { ChunkedState, ChunkedTrigger } from "./types";
 
 const handleChunkRequest = (
     chunkedState: ChunkedState,
     item: BatchItem,
     chunkId: string,
     chunkSendResult: SendResult,
-    trigger: Trigger<any>,
+    trigger: ChunkedTrigger,
     onProgress: OnProgress,
 ): Promise<void> => {
     chunkedState.updateState((state) => {

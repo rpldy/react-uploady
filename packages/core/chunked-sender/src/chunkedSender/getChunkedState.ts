@@ -5,7 +5,7 @@ import type { Chunk, ChunkedState, State } from "./types";
 
 const getChunkedState = (
     chunks: Chunk[],
-    url: string | null | undefined,
+    url: string | undefined,
     sendOptions: ChunkedSendOptions,
     chunkedOptions: MandatoryChunkedOptions
 ): ChunkedState => {

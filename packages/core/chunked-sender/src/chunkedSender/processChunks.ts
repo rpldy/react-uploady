@@ -5,10 +5,10 @@ import { CHUNKED_SENDER_TYPE } from "../consts";
 import processChunkProgressData from "./processChunkProgressData";
 import getChunkedState from "./getChunkedState";
 
-import type { BatchItem, Trigger, UploadData } from "@rpldy/shared";
+import type { BatchItem, UploadData } from "@rpldy/shared";
 import type { OnProgress, SendResult, SenderProgressEvent } from "@rpldy/sender";
 import type { MandatoryChunkedOptions, ChunkedSendOptions } from "../types";
-import type { ChunksSendResponse, Chunk, ChunkedState } from "./types";
+import type { ChunksSendResponse, Chunk, ChunkedState, ChunkedTrigger } from "./types";
 
 export const abortChunkedRequest = (chunkedState: ChunkedState, item: BatchItem): boolean => {
     logger.debugLog(`chunkedSender: aborting chunked upload for item: ${item.id}`);
@@ -33,7 +33,7 @@ export const startProcessing = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    trigger: Trigger<any>,
+    trigger: ChunkedTrigger,
 ): ChunksSendResponse => {
     const onChunkProgress = (e: SenderProgressEvent, chunks: Record<string, unknown>[]) => {
         //we only ever send one chunk per request
@@ -57,7 +57,7 @@ const processChunks = (
     url: string | undefined,
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
-    trigger: Trigger<any>
+    trigger: ChunkedTrigger
 ): SendResult => {
     const chunks = getChunks(item, chunkedOptions, sendOptions.startByte);
     const chunkedState = getChunkedState(chunks, url, sendOptions, chunkedOptions);

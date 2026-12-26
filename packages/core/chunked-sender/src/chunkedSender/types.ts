@@ -1,4 +1,4 @@
-import type { UploadData } from "@rpldy/shared";
+import type { Trigger, UploadData } from "@rpldy/shared";
 import type { SendOptions } from "@rpldy/sender";
 import type { MandatoryChunkedOptions } from "../types";
 
@@ -20,7 +20,7 @@ export type State = MandatoryChunkedOptions & {
     responses: any[];
     chunks: Chunk[];
     uploaded: Record<string, number>;
-    url: string | null | undefined;
+    url: string | undefined;
     sendOptions: SendOptions;
     chunkCount: number;
     startByte: number;
@@ -39,3 +39,11 @@ export type ChunksSendResponse = {
     sendPromise: Promise<UploadData>;
     abort: () => boolean;
 };
+
+//what a CHUNK_START handler may return (see README). Results of other chunk events aren't used
+export type StartEventResponse = {
+    url?: string;
+    sendOptions?: SendOptions;
+};
+
+export type ChunkedTrigger = Trigger<StartEventResponse | boolean>;

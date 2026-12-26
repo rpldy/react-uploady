@@ -6,6 +6,7 @@ import processChunks from "./processChunks";
 import type { BatchItem, Trigger } from "@rpldy/shared";
 import type { OnProgress, SendResult } from "@rpldy/sender";
 import type { ChunkedOptions, ChunkedSender, ChunkedSendOptions } from "../types";
+import type { ChunkedTrigger } from "./types";
 
 const createChunkedSender = (chunkedOptions?: ChunkedOptions | null, trigger?: Trigger<any>): ChunkedSender => {
     const options = getMandatoryOptions(chunkedOptions);
@@ -26,7 +27,7 @@ const createChunkedSender = (chunkedOptions?: ChunkedOptions | null, trigger?: T
                 //uploader always passes onProgress
                 onProgress as OnProgress,
                 //the old types/index.d.ts didn't declare trigger, so it stays optional. It's required to send chunks
-                trigger as Trigger<any>);
+                trigger as ChunkedTrigger);
         }
 
         return result;

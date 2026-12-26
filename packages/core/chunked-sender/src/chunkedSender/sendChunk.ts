@@ -12,10 +12,9 @@ import { getChunkDataFromFile } from "../utils";
 import { CHUNK_EVENTS } from "../consts";
 import ChunkedSendError from "./ChunkedSendError";
 
-import type { BatchItem, FileLike, Trigger } from "@rpldy/shared";
+import type { BatchItem, FileLike } from "@rpldy/shared";
 import type { OnProgress, SendOptions, SendResult, SenderProgressEvent } from "@rpldy/sender";
-import type { ChunkStartEventData } from "../types";
-import type { Chunk, ChunkedState } from "./types";
+import type { Chunk, ChunkedState, ChunkedTrigger, StartEventResponse } from "./types";
 
 const getContentRangeValue = (chunk: Chunk, data: Blob | null | undefined, item: BatchItem) =>
     data && `bytes ${chunk.start}-${chunk.start + data.size - 1}/${item.file.size}`;
@@ -38,7 +37,7 @@ const uploadChunkWithUpdatedData = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    trigger: Trigger<any>,
+    trigger: ChunkedTrigger,
 ): Promise<SendResult> => {
     const state = chunkedState.getState();
     const unwrappedOptions = unwrap(state.sendOptions) as SendOptions;
@@ -65,7 +64,7 @@ const uploadChunkWithUpdatedData = (
 
     const chunkIndex = state.chunks.indexOf(chunk);
 
-    return (triggerUpdater<ChunkStartEventData>(trigger, CHUNK_EVENTS.CHUNK_START, {
+    return (triggerUpdater(trigger, CHUNK_EVENTS.CHUNK_START, {
         item: unwrap(item),
         chunk: pick(chunk, ["id", "start", "end", "index", "attempt"]),
         chunkItem: { ...chunkItem },
@@ -76,10 +75,11 @@ const uploadChunkWithUpdatedData = (
         totalCount: state.chunkCount,
         //TODO: should expose chunk_progress event instead of passing callback like this
         onProgress,
-    }) as unknown as Promise<ChunkStartEventData | boolean | null | undefined>)
+    }) as Promise<StartEventResponse | boolean | null | undefined>)
         .then((response) => {
             let result;
-            const updatedData = typeof response === "boolean" ? (response === false ? { stop: true } : {}) : ((response as any) || {});
+            const updatedData: StartEventResponse & { stop?: boolean } =
+                typeof response === "boolean" ? (response === false ? { stop: true } : {}) : (response || {});
 
             if (updatedData.stop) {
                 logger.debugLog(`chunkedSender.sendChunk: received false from CHUNK_START handler - skipping chunk ${chunkIndex}, item ${item.id}`);
@@ -87,7 +87,7 @@ const uploadChunkWithUpdatedData = (
             } else {
                 result = xhrSend([chunkItem],
                     updatedData?.url || state.url,
-                    mergeWithUndefined({}, sendOptions, updatedData?.sendOptions),
+                    mergeWithUndefined<Partial<SendOptions> | undefined>({}, sendOptions, updatedData?.sendOptions) as SendOptions,
                     onChunkProgress);
             }
 
@@ -100,7 +100,7 @@ const sendChunk = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    trigger: Trigger<any>,
+    trigger: ChunkedTrigger,
 ): SendResult => {
     if (!chunk.data) {
         //slice the chunk based on bit position

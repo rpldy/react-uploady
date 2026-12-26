@@ -1,4 +1,3 @@
-// @flow
 import { FILE_STATES, logger } from "@rpldy/shared";
 import ChunkedSendError from "./ChunkedSendError";
 import handleChunkRequest from "./handleChunkRequest";
@@ -7,12 +6,11 @@ import sendChunk from "./sendChunk";
 
 import type { BatchItem, FILE_STATES as FileStatesType } from "@rpldy/shared";
 import type { OnProgress } from "@rpldy/sender";
-import type { TriggerMethod } from "@rpldy/life-events";
-import type { Chunk, ChunkedState, State } from "./types";
+import type { Chunk, ChunkedState, State, ChunkedTrigger } from "./types";
 
-type PromiseResolve = (Object) => void;
+type PromiseResolve = (value: any) => void;
 
-const resolveOnError = (chunkedState: ChunkedState, resolve: PromiseResolve, ex: Error) => {
+const resolveOnError = (chunkedState: ChunkedState, resolve: PromiseResolve, ex: unknown) => {
     if (ex instanceof ChunkedSendError) {
         const chunkError = chunkedState.getState().lastChunkErrorData;
 
@@ -23,7 +21,7 @@ const resolveOnError = (chunkedState: ChunkedState, resolve: PromiseResolve, ex:
     } else {
         resolve({
             state: FILE_STATES.ERROR,
-            response: ex.message,
+            response: (ex as Error).message,
         });
     }
 };
@@ -58,9 +56,9 @@ export const handleChunk = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    chunkResolve: (any) => void,
+    chunkResolve: PromiseResolve,
     chunk: Chunk,
-    trigger: TriggerMethod
+    trigger: ChunkedTrigger
 ): Promise<void> =>
     new Promise((resolve, reject) => {
         try {
@@ -84,8 +82,8 @@ const sendChunks = (
     chunkedState: ChunkedState,
     item: BatchItem,
     onProgress: OnProgress,
-    resolve: (any) => void,
-    trigger: TriggerMethod,
+    resolve: PromiseResolve,
+    trigger: ChunkedTrigger,
 ) => {
     const state: State = chunkedState.getState();
 

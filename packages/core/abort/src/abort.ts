@@ -1,4 +1,3 @@
-// @flow
 import { FILE_STATES, logger } from "@rpldy/shared";
 import { fastAbortAll, fastAbortBatch } from "./fastAbort";
 
@@ -15,13 +14,13 @@ const abortNonUploadingItem = (item: BatchItem, aborts: AbortsMap, finalizeItem:
 };
 
 type StateAbortMethods = {
-    uploading: (item: BatchItem, aborts: AbortsMap, any) => boolean,
+    uploading: (item: BatchItem, aborts: AbortsMap, finalizeItem: any) => boolean,
     added: (item: BatchItem, aborts: AbortsMap, finalizeItem: FinalizeRequestMethod) => boolean,
     pending: (item: BatchItem, aborts: AbortsMap, finalizeItem: FinalizeRequestMethod) => boolean,
 };
 
 const ITEM_STATE_ABORTS: StateAbortMethods = ({
-    [FILE_STATES.UPLOADING]: (item: BatchItem, aborts: AbortsMap, _) => {
+    [FILE_STATES.UPLOADING]: (item: BatchItem, aborts: AbortsMap, _: FinalizeRequestMethod) => {
         logger.debugLog(`abort: aborting uploading item  - `, item);
         return aborts[item.id]();
     },
@@ -45,12 +44,12 @@ const callAbortOnItem = (
 
 const abortItem = (
     id: string,
-    items: { [string]: BatchItem },
+    items: { [key: string]: BatchItem },
     aborts: AbortsMap,
     finalizeItem: FinalizeRequestMethod
 ): boolean => callAbortOnItem(items[id], aborts, finalizeItem);
 
-const getIsFastAbortNeeded = (count: number, threshold: ?number) => {
+const getIsFastAbortNeeded = (count: number, threshold: number | null | undefined) => {
     let result = false;
 
     if (threshold !== 0 && threshold) {
@@ -61,13 +60,12 @@ const getIsFastAbortNeeded = (count: number, threshold: ?number) => {
 };
 
 const abortAll = (
-    items: { [string]: BatchItem },
+    items: { [key: string]: BatchItem },
     aborts: AbortsMap,
     queue: ItemsQueue,
     finalizeItem: FinalizeRequestMethod,
     options: UploadOptions
 ): AbortResult => {
-    //$FlowIssue[incompatible-type] - no flat
     const itemIds: string[] = Object
         .values(queue)
         .flat();

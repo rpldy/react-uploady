@@ -1,13 +1,12 @@
-// @flow
 import { abortAll, abortBatch, abortItem } from "./abort";
-import type { UploaderEnhancer, UploaderType } from "@rpldy/raw-uploader";
+import type { RawCreateOptions, UploaderEnhancer, UploaderType } from "@rpldy/raw-uploader";
 
-const getAbortEnhancer = <T>(): UploaderEnhancer<T> => {
+const getAbortEnhancer = <T extends RawCreateOptions = RawCreateOptions>(): UploaderEnhancer<T> => {
     /**
      * an uploader enhancer function to add abort functionality
      */
     return (uploader: UploaderType<T>): UploaderType<T> => {
-        //$FlowIssue[incompatible-call]: unsure how to tell Flow this is ok...
+        //the abort methods are uploader options, but T doesn't declare them
         uploader.update({ abortAll, abortBatch, abortItem } as any);
         return uploader;
     };

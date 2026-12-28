@@ -1,4 +1,3 @@
-// @flow
 import { BATCH_STATES, logger, merge, FILE_STATES, scheduleIdleWork } from "@rpldy/shared";
 import { unwrap } from "@rpldy/simple-state";
 import { UPLOADER_EVENTS } from "../consts";
@@ -6,6 +5,7 @@ import { getItemsPrepareUpdater } from "./preSendPrepare";
 import { finalizeItem, getIsItemExists } from "./itemHelpers";
 
 import type { BatchData, QueueState, State } from "./types";
+import type { UploaderCreateOptions } from "../types";
 import type { Batch, BatchItem, UploadOptions, BATCH_STATES as BatchStatesType } from "@rpldy/shared";
 import type { ItemsSendData } from "./preSendPrepare";
 
@@ -222,7 +222,7 @@ const triggerUploaderBatchEvent = (queue: QueueState, batchId: string, event: st
         stateItems = state.items;
 
     const eventBatch = {
-        ...unwrap(batch),
+        ...unwrap(batch) as Batch,
         items: batch.items.map(({ id }: BatchItem) => unwrap(stateItems[id])),
     };
 
@@ -258,7 +258,7 @@ const detachRecycledFromPreviousBatch = (queue: QueueState, item: BatchItem): vo
     }
 };
 
-const preparePendingForUpload = (queue: QueueState,  uploadOptions: ?UploadOptions): void => {
+const preparePendingForUpload = (queue: QueueState,  uploadOptions?: UploadOptions | null): void => {
     queue.updateState((state) => {
         //remove pending state from pending batches
         Object.keys(state.batches)
@@ -273,7 +273,7 @@ const preparePendingForUpload = (queue: QueueState,  uploadOptions: ?UploadOptio
 
                     batch.state = BATCH_STATES.ADDED;
 
-                    batchData.batchOptions = merge({}, batchOptions, uploadOptions);
+                    batchData.batchOptions = merge({}, batchOptions, uploadOptions as UploaderCreateOptions);
                 }
             });
     });

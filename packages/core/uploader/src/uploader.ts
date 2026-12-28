@@ -1,4 +1,3 @@
-// @flow
 import addLife, { createLifePack } from "@rpldy/life-events";
 import {
     invariant,
@@ -15,13 +14,16 @@ import { getMandatoryOptions, deepProxyUnwrap } from "./utils";
 import composeEnhancers from "./composeEnhancers";
 
 import type {
+    Trigger,
     UploadInfo,
     UploadOptions,
 } from "@rpldy/shared";
 import type { TriggerMethod } from "@rpldy/life-events";
-import type { UploaderEnhancer } from "@rpldy/raw-uploader";
 import type  {
     UploaderCreateOptions,
+    UploaderCreator,
+    UploaderEnhancer,
+    UploaderType,
     UploadyUploaderType,
 } from "./types";
 
@@ -32,37 +34,38 @@ const EXT_OUTSIDE_ENHANCER_TIME = "Uploady - uploader extensions can only be reg
 
 let counter = 0;
 
-const getComposedEnhancer = (extEnhancer: UploaderEnhancer<any>) =>
-    composeEnhancers(getAbortEnhancer<UploaderCreateOptions>(), extEnhancer);
+const getComposedEnhancer = (extEnhancer: UploaderEnhancer) =>
+    composeEnhancers(getAbortEnhancer(), extEnhancer);
 
 const getEnhancedUploader = (
     uploader: UploadyUploaderType,
     options: UploaderCreateOptions,
     triggerWithUnwrap: TriggerMethod,
-    setEnhancerTime: (boolean) => void
-) => {
+    setEnhancerTime: (state: boolean) => void
+): UploadyUploaderType => {
     //TODO: create raw-uploader without internal enhancers (while default-uploader will use abort & xhr-sender enhancers)
 
     //TODO need new mechanism for registering and using internal methods (abort, send)
     //that will use enhancers but also allow overrides without having to expose the method in the options (ie: send)
-    const enhancer = options.enhancer ?
+    //the uploader and the enhancers are typed with the published (non-generic) types
+    const enhancer: UploaderEnhancer = options.enhancer ?
         getComposedEnhancer(options.enhancer) :
         getAbortEnhancer();
 
     setEnhancerTime(true);
-    const enhanced = enhancer(uploader, triggerWithUnwrap);
+    const enhanced = enhancer(uploader as UploaderType, triggerWithUnwrap as Trigger<any>) as UploadyUploaderType;
     setEnhancerTime(false);
 
     //graceful handling for enhancer forgetting to return uploader
     return enhanced || uploader;
 };
 
-const createUploader = (options?: UploaderCreateOptions): UploadyUploaderType => {
+const createUploader: UploaderCreator = (options?: UploaderCreateOptions): UploaderType => {
     counter += 1;
     const uploaderId = `uploader-${counter}`;
     let enhancerTime = false;
 
-    const extensions = {};
+    const extensions: Record<string | symbol, Record<string, unknown>> = {};
 
     logger.debugLog(`uploady.uploader: creating new instance (${uploaderId})`, { options, counter });
 
@@ -72,14 +75,14 @@ const createUploader = (options?: UploaderCreateOptions): UploadyUploaderType =>
         enhancerTime = state;
     };
 
-    const update: (UploaderCreateOptions) => UploadyUploaderType  = (updateOptions: UploaderCreateOptions) => {
+    const update = (updateOptions: UploaderCreateOptions): UploadyUploaderType => {
         //TODO: updating concurrent and maxConcurrent means we need to update the processor - not supported yet!
         uploaderOptions = merge({}, uploaderOptions, updateOptions); //need deep merge for destination
         return uploader;
     };
 
-    const add = (files: UploadInfo | UploadInfo[], addOptions?: ?UploadOptions): Promise<void> => {
-        const processOptions: UploaderCreateOptions = merge({}, uploaderOptions, addOptions);
+    const add = (files: UploadInfo | UploadInfo[], addOptions?: UploadOptions | null): Promise<void> => {
+        const processOptions: UploaderCreateOptions = merge({}, uploaderOptions, addOptions as UploaderCreateOptions);
 
         if (processOptions.clearPendingOnAdd) {
             clearPending();
@@ -107,7 +110,7 @@ const createUploader = (options?: UploaderCreateOptions): UploadyUploaderType =>
     /**
      * process batches that weren't auto-uploaded
      */
-    const upload = (uploadOptions?: ?UploadOptions): void => {
+    const upload = (uploadOptions?: UploadOptions | null): void => {
         processor.processPendingBatches(uploadOptions);
     };
 
@@ -115,7 +118,7 @@ const createUploader = (options?: UploaderCreateOptions): UploadyUploaderType =>
         return clone(uploaderOptions);
     };
 
-    const registerExtension = (name: any, methods: { [string]: any }) => {
+    const registerExtension = (name: any, methods: Record<string, unknown>) => {
         invariant(
             enhancerTime,
             EXT_OUTSIDE_ENHANCER_TIME
@@ -131,11 +134,11 @@ const createUploader = (options?: UploaderCreateOptions): UploadyUploaderType =>
         extensions[name] = methods;
     };
 
-    const getExtension = (name: any): ?Object => {
+    const getExtension = (name: any): Record<string, unknown> => {
         return extensions[name];
     };
 
-    let { trigger, target: uploader } = addLife(
+    const { trigger, target: uploader } = addLife<Omit<UploadyUploaderType, "on" | "once" | "off">>(
         {
             id: uploaderId,
             update,
@@ -155,19 +158,19 @@ const createUploader = (options?: UploaderCreateOptions): UploadyUploaderType =>
     /**
      * ensures that data being exposed to client-land isnt a proxy, only pojos
      */
-    const triggerWithUnwrap = (name: string, ...data: unknown[]) => {
+    const triggerWithUnwrap: TriggerMethod = (name: unknown, ...data: unknown[]) => {
         //delays unwrap to the very last time on trigger. Will only unwrap if there are listeners
         const lp = createLifePack(() => data.map(deepProxyUnwrap));
         return trigger(name, lp);
     };
 
-    const cancellable = triggerCancellable(triggerWithUnwrap);
+    const cancellable = triggerCancellable(triggerWithUnwrap as Trigger<unknown>);
 
     const enhancedUploader = getEnhancedUploader(uploader, uploaderOptions, triggerWithUnwrap, setEnhancerTime);
 
     const processor = getProcessor(triggerWithUnwrap, cancellable, uploaderOptions, enhancedUploader.id);
 
-    return devFreeze(enhancedUploader);
+    return devFreeze(enhancedUploader) as UploaderType;
 };
 
 export default createUploader;

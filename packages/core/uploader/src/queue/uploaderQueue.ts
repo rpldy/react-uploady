@@ -1,4 +1,3 @@
-// @flow
 import { logger, hasWindow, isFunction, scheduleIdleWork } from "@rpldy/shared";
 import createState from "@rpldy/simple-state";
 import { SENDER_EVENTS, UPLOADER_EVENTS } from "../consts";
@@ -17,7 +16,7 @@ import {
 import type { TriggerCancellableOutcome, Batch, BatchItem, UploadOptions } from "@rpldy/shared";
 import type { TriggerMethod } from "@rpldy/life-events";
 import type { ItemsSender, UploaderCreateOptions } from "../types";
-import type { State, UploaderQueue } from "./types";
+import type { QueueState, State, UploaderQueue } from "./types";
 
 const createUploaderQueue = (
     options: UploaderCreateOptions,
@@ -39,7 +38,7 @@ const createUploaderQueue = (
 
     const getState = () => state;
 
-    const updateState = (updater: (State) => void) => {
+    const updateState = (updater: (state: State) => void) => {
         update(updater);
     };
 
@@ -57,7 +56,7 @@ const createUploaderQueue = (
         });
     };
 
-    const uploadBatch = (batch: Batch, batchOptions: ?UploaderCreateOptions) => {
+    const uploadBatch = (batch: Batch, batchOptions?: UploaderCreateOptions | null) => {
         if (batchOptions) {
             updateState((state) => {
                 state.batches[batch.id].batchOptions = batchOptions;
@@ -67,7 +66,7 @@ const createUploaderQueue = (
         processQueueNext(queueState);
     };
 
-    const uploadPendingBatches = (uploadOptions: ?UploadOptions) => {
+    const uploadPendingBatches = (uploadOptions?: UploadOptions | null) => {
         preparePendingForUpload(queueState, uploadOptions);
         processQueueNext(queueState);
     };
@@ -172,7 +171,7 @@ const createUploaderQueue = (
         });
     };
 
-    const queueState = {
+    const queueState: QueueState = {
         uploaderId,
         getOptions: () => options,
         getCurrentActiveCount: () => state.activeIds.length,
@@ -203,9 +202,9 @@ const createUploaderQueue = (
         runCancellable: queueState.runCancellable,
         uploadBatch,
         addBatch,
-        abortItem: (...args: string[]) => processAbortItem(queueState, ...args),
-        abortBatch: (...args: string[]) => processAbortBatch(queueState, ...args),
-        abortAll: (...args: string[]) => processAbortAll(queueState, ...args),
+        abortItem: (...args: [id: string]) => processAbortItem(queueState, ...args),
+        abortBatch: (...args: [id: string]) => processAbortBatch(queueState, ...args),
+        abortAll: (...args: []) => processAbortAll(queueState, ...args),
         clearPendingBatches,
         uploadPendingBatches,
         cancelBatch,

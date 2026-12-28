@@ -1,4 +1,3 @@
-// @flow
 import {
     FILE_STATES,
     logger,
@@ -35,7 +34,7 @@ const sendAllowedItems = (queue: QueueState, itemsSendData: ItemsSendData, next:
 
     if (batch) {
         //batch can be removed when using async pre-send/batch-start returning after user abort
-        let sendResult: ?SendResult;
+        let sendResult: SendResult;
 
         try {
             sendResult = queue.sender.send(items, batch, options);
@@ -46,7 +45,7 @@ const sendAllowedItems = (queue: QueueState, itemsSendData: ItemsSendData, next:
                 request: Promise.resolve({
                     status: 0,
                     state: FILE_STATES.ERROR,
-                    response: ex.message,
+                    response: (ex as Error).message,
                 }),
                 abort: () => false,
                 senderType: "exception-handler",
@@ -73,7 +72,7 @@ const sendAllowedItems = (queue: QueueState, itemsSendData: ItemsSendData, next:
 const reportCancelledItems = (queue: QueueState, items: BatchItem[], cancelledResults: boolean[], next: ProcessNextMethod): boolean => {
     const cancelledItemsIds: string[] = cancelledResults
         .map((isCancelled: boolean, index: number) => isCancelled ? items[index].id : null)
-        .filter(Boolean);
+        .filter(Boolean) as string[];
 
     if (cancelledItemsIds.length) {
         const finishedData: FinishedItemData[] = cancelledItemsIds.map((id: string) => ({
@@ -112,7 +111,7 @@ type ProcessingParams = {
 };
 
 const processAllowedItems = ({ allowedItems, cancelledResults, queue, items, ids, next }: ProcessingParams) => {
-    const afterPreparePromise = allowedItems.length ?
+    const afterPreparePromise: Promise<ItemsSendData | void> = allowedItems.length ?
         preparePreRequestItems(queue, allowedItems) :
         Promise.resolve();
 
@@ -123,7 +122,7 @@ const processAllowedItems = ({ allowedItems, cancelledResults, queue, items, ids
             logger.debugLog("uploader.queue: encountered error while preparing items for request", err);
             reportPreparedError(err, queue, items, next);
         })
-        .then((itemsSendData: ?ItemsSendData) => {
+        .then((itemsSendData: ItemsSendData | void) => {
             let nextP;
             if (itemsSendData) {
                 if (itemsSendData.cancelled) {
@@ -171,10 +170,10 @@ const processBatchItems = (queue: QueueState, ids: string[], next: ProcessNextMe
         return queue.runCancellable(UPLOADER_EVENTS.ITEM_START, i, batchOptions);
     }))
         .then((cancelledResults) => {
-            let allowedItems: BatchItem[] = cancelledResults
-                .map((isCancelled: boolean, index: number): ?BatchItem =>
+            const allowedItems: BatchItem[] = cancelledResults
+                .map((isCancelled: boolean, index: number): BatchItem | null | undefined =>
                     isCancelled ? null : getAllowedItem(items[index].id, queue))
-                .filter(Boolean);
+                .filter(Boolean) as BatchItem[];
 
             return {
                 allowedItems,

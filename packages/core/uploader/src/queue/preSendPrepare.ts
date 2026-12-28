@@ -1,26 +1,30 @@
-// @flow
 import { getMerge, isSamePropInArrays, logger, triggerUpdater } from "@rpldy/shared";
 import { getIsItemFinalized } from "./itemHelpers";
 
-import type { BatchItem } from "@rpldy/shared";
+import type { BatchItem, Trigger } from "@rpldy/shared";
 import type { QueueState } from "./types";
 import type { UploaderCreateOptions } from "../types";
 
 export type ItemsSendData = {
-    items: BatchItem[],
-    options: UploaderCreateOptions,
-    cancelled?: boolean,
+    items: BatchItem[];
+    options: UploaderCreateOptions;
+    cancelled?: boolean;
 };
 
 type ItemsRetriever<T> = (subject: T) => BatchItem[];
-type SubjectRetriever<T> = (subject: T, UploaderCreateOptions) => Object;
+type SubjectRetriever<T> = (subject: T, options: UploaderCreateOptions) => object;
 type ItemsPreparer<T> = (queue: QueueState, subject: T) => Promise<ItemsSendData>;
 type ResponseValidator = (updated: any) => void;
 type UpdatedResponse = boolean | { items: BatchItem[], options: UploaderCreateOptions };
 
 const mergeWithUndefined = getMerge({ undefinedOverwrites: true });
 
-const processPrepareResponse = (eventType: string, items: BatchItem[], options: UploaderCreateOptions, updated: ?UpdatedResponse): ItemsSendData => {
+const processPrepareResponse = (
+    eventType: string,
+    items: BatchItem[],
+    options: UploaderCreateOptions,
+    updated: UpdatedResponse | null | undefined
+): ItemsSendData => {
     let usedOptions = options, usedItems = items;
 
     if (updated && typeof updated !== "boolean") {
@@ -45,18 +49,18 @@ const processPrepareResponse = (eventType: string, items: BatchItem[], options: 
 
 const triggerItemsPrepareEvent = (
     queue: QueueState,
-    eventSubject: Object,
+    eventSubject: object,
     items: BatchItem[],
     options: UploaderCreateOptions,
     eventType: string,
-    validateResponse: ?ResponseValidator
+    validateResponse: ResponseValidator | null | undefined
 ): Promise<ItemsSendData> =>
-(triggerUpdater<{ subject: Object, options: UploaderCreateOptions }>(
-    queue.trigger, eventType, eventSubject, options) as any as Promise<?{ subject: Object, options: UploaderCreateOptions }>)
-        // $FlowFixMe[incompatible-type] - function return type mismatch
-        .then((updated: ?{ subject: Object, options: UploaderCreateOptions } | boolean) => {
+//an event is passed, so triggerUpdater returns the promise (not the updater)
+(triggerUpdater<UpdatedResponse>(
+    queue.trigger as Trigger<UpdatedResponse>, eventType, eventSubject, options) as Promise<UpdatedResponse | null | undefined>)
+        .then((updated) => {
         validateResponse?.(updated);
-        return processPrepareResponse(eventType, items, options, updated as any);
+        return processPrepareResponse(eventType, items, options, updated);
     });
 
 const persistPrepareResponse = (queue: QueueState, prepared: ItemsSendData) => {
@@ -91,8 +95,8 @@ const prepareItems = <T>(
     queue: QueueState,
     subject: T,
     retrieveItemsFromSubject: ItemsRetriever<T>,
-        createEventSubject: ?SubjectRetriever<T>,
-            validateResponse: ?ResponseValidator,
+        createEventSubject: SubjectRetriever<T> | null | undefined,
+            validateResponse: ResponseValidator | null | undefined,
             eventType: string
             ): Promise<ItemsSendData> => {
     const items = retrieveItemsFromSubject(subject);
@@ -113,8 +117,8 @@ const prepareItems = <T>(
                 <T>(
                     eventType: string,
                     retrieveItemsFromSubject: ItemsRetriever<T>,
-                        createEventSubject: ?SubjectRetriever<T> = null,
-                            validateResponse: ?ResponseValidator = null
+                        createEventSubject: SubjectRetriever<T> | null = null,
+                            validateResponse: ResponseValidator | null = null
                             ): ItemsPreparer<T> =>
         (queue: QueueState, subject: T) =>
                                 prepareItems<T>(

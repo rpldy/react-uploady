@@ -84,7 +84,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | 2 | `simple-state`, `safe-storage`, `life-events`, `sender`, `mock-sender` | 5, 4, 8, 6, 6 | One PR each. All done (findings below). |
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | Both done (findings below). |
 | 4 | `abort` | 5 | Done (findings below). |
-| 5 | `uploader` | 22 | 3 Flow suppressions; central type hub (`UploaderType`, `TriggerMethod`, …). Add `{ "path": "../uploader" }` to `mock-sender/tsconfig.json`'s and `chunked-sender/tsconfig.json`'s references (see their findings). |
+| 5 | `uploader` | 22 | Done (findings below). |
 | 6 | `retry`, `tus-sender` | 4, 23 | |
 | 7 | `shared-ui` | 21 | First `.tsx`; React types (`RefObject`, context). |
 | 8 | `uploady` | 4 | |
@@ -162,6 +162,31 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** is the Flow source's `types.js` verbatim plus the generic default export: `uploader` spreads `CreateOptionsWithAbort` into its exact options, uses `AbortsMap` and calls `getAbortEnhancer()`.
 - **API gate**: nothing removed. `getAbortEnhancer` gains the optional type parameter (same type when omitted). Newly public names (`abort` is an internal package): the types `AbortMethod`, `AbortsMap`, `AbortAllMethod`, `AbortBatchMethod`, `AbortResult`, `AbortItemMethod`, `CreateOptionsWithAbort` (already exported from the Flow `index`). The type test is unchanged apart from its import path.
 - Coverage: 100% (44/44 lines, 20/20 branches).
+
+## Step 5 findings (`uploader`)
+
+- **D1 holds**: `tsconfig.json` references `shared`, `simple-state`, `life-events`, `sender`, `raw-uploader` and `abort` (all imported by src). `mock-sender` and `chunked-sender` now reference `../uploader`; after deleting every `lib/types` and doing a clean `tsc -b tsconfig.build.json`, both resolve `@rpldy/uploader` to `uploader/lib/types/index.d.ts`.
+- **Two type layers**: the published types follow the old `.d.ts`. `CreateOptions`, `UploaderType`, `UploaderEnhancer` and `UploaderCreator` are non-generic, and `composeEnhancers` is `(...UploaderEnhancer[]) => UploaderEnhancer`. Internally the code keeps the Flow source's `UploaderCreateOptions` and `UploadyUploaderType` (raw-uploader's generic `UploaderType<UploaderCreateOptions>`). The two layers meet in `uploader.ts`, with casts on the enhancer call and on `createUploader`'s return (`createUploader` is typed as `UploaderCreator`). The Flow `index` exported raw-uploader's generic `UploaderType`/`UploaderEnhancer`; TS consumers see the same types as before.
+- **`UPLOADER_EVENTS`** is a real enum plus `devFreeze` (like `CHUNK_EVENTS`), so `UPLOADER_EVENTS.ITEM_START` still works as a type.
+- **Flow suppressions**:
+  - `batch`: the two suppressions became typed callbacks and casts (`ArrayLike<UploadInfo>`; files can be an array or a `FileList`).
+  - `preSendPrepare`: the suppression became a cast of `triggerUpdater`'s result to its promise (an event name is passed).
+  - `processFinishedRequest`: the suppressions were dropped by typing the map.
+  - Five `let`s became `const`; `prefer-const` only runs on TS.
+  - Built output is unchanged except for comments, the enum and those `const`s (checked with a comment-stripped diff of `lib/cjs` and `lib/esm`).
+- **Open: `throttle(…, PROGRESS_DELAY, true)`** in `batchItemsSender`: `just-throttle` takes an options object as its 3rd argument, so `true` is ignored at runtime (leading is the default anyway). It is kept under `@ts-expect-error`. Removing the argument is for the maintainer to decide.
+- **Open: `null` options at runtime**: `getMandatoryOptions` sets `destination: null` when none is given, and `DEFAULT_OPTIONS.send` is `null`. The public `CreateOptions` types them as `T | undefined`. The internal code casts and the public type was not loosened.
+- **Relative imports**: `Uploader.stories.js` and `story-helpers/ProgressReportTable.jsx` imported the package's src by relative path; they now import `@rpldy/uploader`.
+- **Flow stub** contains:
+  - the Flow source's `types.js`;
+  - the Flow `index`'s type re-exports;
+  - value declarations with the Flow signatures.
+  `ui/uploady` re-exports it with `export *`.
+- **API gate**: nothing removed. Every name from the old `.d.ts`, including `SendOptions` (now via `export *` from `@rpldy/sender`), compiles against the generated types. Newly public names, already exported at runtime or by the Flow `index`, need approval:
+  - values: `DEFAULT_OPTIONS`, plus `send`, `getXhrSend`, `XHR_SENDER_TYPE` and `MissingUrlError` (via `export *`);
+  - types: `UploaderCreateOptions`, `UploadyUploaderType`, `RawCreateOptions`, `TriggerMethod`, plus `SendMethod`, `OnProgress`, `SenderProgressEvent`, `SendResult` and `XhrSendConfig` (via `export *`).
+  The type test is unchanged apart from its import path.
+- **Coverage**: 100% of statements, functions and lines; branches 270/273 with the same 210 tests. Master shows 224/226, but the counts aren't comparable: master's source maps put its 2 uncovered branches on a parameter line and a `};`. The 3 uncovered TS branches are on lines whose logic is unchanged.
 
 ## Step 11: cleanup (1 PR)
 

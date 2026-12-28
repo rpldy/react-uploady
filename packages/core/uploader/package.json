@@ -5,8 +5,8 @@
   "author": "yoav niran (https://github.com/yoavniran)",
   "main": "lib/cjs/index.js",
   "module": "lib/esm/index.js",
-  "main:dev": "src/index.js",
-  "types": "types/index.d.ts",
+  "main:dev": "src/index.ts",
+  "types": "lib/types/index.d.ts",
   "license": "MIT",
   "homepage": "https://react-uploady.org",
   "repository": {
@@ -35,9 +35,6 @@
     "@rpldy/sender": "workspace:*",
     "@rpldy/shared": "workspace:*",
     "@rpldy/simple-state": "workspace:*"
-  },
-  "devDependencies": {
-    "flow-bin": "^0.339.0"
   },
   "publishConfig": {
     "access": "public"

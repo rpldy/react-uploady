@@ -16,10 +16,10 @@ import {
     type UploadyStory,
     type UploadyStoryParams,
 } from "../../../story-helpers";
-import createUploader, { UPLOADER_EVENTS } from "./src";
+import createUploader, { UPLOADER_EVENTS } from "@rpldy/uploader";
 
 import Readme from "./Uploader.storydoc.mdx";
-import type { UploadyUploaderType } from "./src";
+import type { UploadyUploaderType } from "@rpldy/uploader";
 import type { Node } from "react";
 
 // storybook indexer cannot parse `as` casts; window custom globals need any (flow 0.339 TS DOM types)

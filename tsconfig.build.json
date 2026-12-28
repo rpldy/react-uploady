@@ -9,6 +9,7 @@
     { "path": "packages/core/mock-sender" },
     { "path": "packages/core/raw-uploader" },
     { "path": "packages/core/chunked-sender" },
-    { "path": "packages/core/abort" }
+    { "path": "packages/core/abort" },
+    { "path": "packages/core/uploader" }
   ]
 }

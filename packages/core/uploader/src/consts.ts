@@ -1,0 +1,41 @@
+import { devFreeze, FILE_STATES } from "@rpldy/shared";
+
+//a real enum (and not a frozen object) so the published type stays the same as before (ex: UPLOADER_EVENTS.ITEM_START as a type)
+export enum UPLOADER_EVENTS {
+    BATCH_ADD = "BATCH-ADD",
+    BATCH_START = "BATCH-START",
+    BATCH_PROGRESS = "BATCH_PROGRESS",
+    BATCH_FINISH = "BATCH-FINISH",
+    BATCH_ABORT = "BATCH-ABORT",
+    BATCH_CANCEL = "BATCH-CANCEL",
+    BATCH_ERROR = "BATCH-ERROR",
+    BATCH_FINALIZE = "BATCH-FINALIZE",
+
+    ITEM_START = "FILE-START",
+    ITEM_CANCEL = "FILE-CANCEL",
+    ITEM_PROGRESS = "FILE-PROGRESS",
+    ITEM_FINISH = "FILE-FINISH",
+    ITEM_ABORT = "FILE-ABORT",
+    ITEM_ERROR = "FILE-ERROR",
+    ITEM_FINALIZE = "FILE-FINALIZE",
+
+    REQUEST_PRE_SEND = "REQUEST_PRE_SEND",
+
+    ALL_ABORT = "ALL_ABORT",
+}
+
+devFreeze(UPLOADER_EVENTS);
+
+export const PROGRESS_DELAY = 50;
+
+export const SENDER_EVENTS: Readonly<{ ITEM_PROGRESS: string, BATCH_PROGRESS: string }> = devFreeze({
+    ITEM_PROGRESS: "ITEM_PROGRESS",
+    BATCH_PROGRESS: "BATCH_PROGRESS",
+});
+
+export const ITEM_FINALIZE_STATES: Array<FILE_STATES> = [
+    FILE_STATES.FINISHED,
+    FILE_STATES.ERROR,
+    FILE_STATES.CANCELLED,
+    FILE_STATES.ABORTED
+];

@@ -186,7 +186,8 @@ Follows the internal dependency graph; each step only depends on packages above 
   - values: `DEFAULT_OPTIONS`, plus `send`, `getXhrSend`, `XHR_SENDER_TYPE` and `MissingUrlError` (via `export *`);
   - types: `UploaderCreateOptions`, `UploadyUploaderType`, `RawCreateOptions`, `TriggerMethod`, plus `SendMethod`, `OnProgress`, `SenderProgressEvent`, `SendResult` and `XhrSendConfig` (via `export *`).
   The type test is unchanged apart from its import path.
-- **Coverage**: 100% of statements, functions and lines; branches 270/273 with the same 210 tests. Master shows 224/226, but the counts aren't comparable: master's source maps put its 2 uncovered branches on a parameter line and a `};`. The 3 uncovered TS branches are on lines whose logic is unchanged.
+  `@rpldy/uploady`'s types are unaffected: it gets uploader names through `shared-ui`'s `.d.ts`, which re-exports an explicit list. A probe of `uploady/types` with `skipLibCheck: false` compiles.
+- **Coverage**: 100% of statements, functions and lines; branches 270/273 with the same 210 tests. Master shows 515 statements and 224/226 branches. The instrumented totals differ (TS vs Flow source), and one more branch is reported uncovered (`processBatchItems.ts`, `getAllowedItem`'s `item &&`), although the tests and the built logic are identical. This instrumentation difference was not root-caused.
 
 ## Step 11: cleanup (1 PR)
 

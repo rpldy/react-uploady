@@ -200,7 +200,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 
 ## Step 6 findings (`tus-sender`)
 
-- **D1 holds**: `tsconfig.json` references `shared`, `simple-state`, `safe-storage`, `life-events`, `sender`, `raw-uploader`, `abort`, `uploader` and `chunked-sender`. src no longer imports `life-events`; the reference is there because the declarations of `uploader` and `chunked-sender` import it. Note: src imports `@rpldy/uploader` at runtime (`UPLOADER_EVENTS`), but it is only a devDependency. This predates the conversion and was left unchanged.
+- **D1 holds**: `tsconfig.json` references `shared`, `simple-state`, `safe-storage`, `life-events`, `sender`, `raw-uploader`, `abort`, `uploader` and `chunked-sender`. src no longer imports `life-events`; the reference is there because the declarations of `uploader` and `chunked-sender` import it. Checked with a clean `tsc -b packages/core/tus-sender --listFiles` after deleting every `lib/types`: all 9 `@rpldy` deps resolve to their generated `lib/types/index.d.ts`. Note: src imports `@rpldy/uploader` at runtime (`UPLOADER_EVENTS`), but it is only a devDependency. This predates the conversion and was left unchanged.
 - **Conversion choices**:
   - `getTusEnhancer` is typed as uploader's public `UploaderEnhancer` with `UploaderType` and `Trigger<any>`, like `retry`.
   - `TUS_EVENTS` is a real enum plus `devFreeze`, like `CHUNK_EVENTS`.
@@ -221,7 +221,7 @@ Follows the internal dependency graph; each step only depends on packages above 
     - values: `TUS_SENDER_TYPE`, `TUS_EXT`;
     - types: `ResumeStartEventData`, `ResumeStartEventResponse`, `PartStartEventData`, `PartStartResponseData`.
   - The type test is unchanged apart from its import path.
-- **Coverage**: 100% of lines (473/473) and functions (119/119). Branches are 258/263. The 5 uncovered branches are `||`/`?.` fallbacks on lines whose logic is identical to master (`handleEvents`, `handleParallelTusUpload`, `tusSend`, `initParallelTusUpload`, `resumeUpload`). The instrumented totals differ, as in step 5; not root-caused.
+- **Coverage**: 100% of lines (473/473) and functions (119/119). Branches are 258/263; master's Flow source is at 211/215 (measured on `origin/master`, same 146 tests). The uncovered branches are the same fallbacks: `handleEvents` (`headers || {}`), `handleParallelTusUpload` (`|| []`), `tusSend` (`abort() || false`), `initParallelTusUpload` (`chunkSize || DEFAULT_CHUNK_SIZE`). The fifth is `resumeUpload`'s `if (pXhr)` else path. Its logic is unchanged from master, but master doesn't report it (lcov puts master's misses on function-signature lines, so the mapping is off). Neither side has an ignore comment. The instrumented totals differ, as in step 5; not root-caused.
 
 ## Step 11: cleanup (1 PR)
 

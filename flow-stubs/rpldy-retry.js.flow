@@ -1,0 +1,19 @@
+// @flow
+//@rpldy/retry is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+//keeps the Flow source's signatures: retry-hooks registers the enhancer and calls the extension methods
+import type { UploadOptions } from "@rpldy/shared";
+import type { UploaderEnhancer, UploaderCreateOptions } from "@rpldy/uploader";
+
+export type BatchRetryMethod = (batchId: string, options?: UploadOptions) => boolean;
+
+export type RetryBatchMethod = BatchRetryMethod;
+
+export type RetryMethod = (itemId?: string, options?: UploadOptions) => boolean;
+
+declare export var RETRY_EXT: symbol;
+
+declare export var RETRY_EVENT: "RETRY_EVENT";
+
+declare export var retryEnhancer: UploaderEnhancer<UploaderCreateOptions>;
+
+declare export default typeof retryEnhancer;

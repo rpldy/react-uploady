@@ -52,6 +52,7 @@ module.name_mapper='^@rpldy/raw-uploader$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-r
 module.name_mapper='^@rpldy/abort$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-abort.js.flow'
 module.name_mapper='^@rpldy/chunked-sender$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-chunked-sender.js.flow'
 module.name_mapper='^@rpldy/uploader$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-uploader.js.flow'
+module.name_mapper='^@rpldy/retry$' -> '<PROJECT_ROOT>/flow-stubs/rpldy-retry.js.flow'
 
 module.name_mapper='^@rpldy/uploady$' -> '<PROJECT_ROOT>/packages/ui/uploady/src/index.js'
 module.name_mapper='^@rpldy/shared-ui$' -> '<PROJECT_ROOT>/packages/ui/shared/src/index.js'

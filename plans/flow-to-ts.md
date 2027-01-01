@@ -85,7 +85,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | Both done (findings below). |
 | 4 | `abort` | 5 | Done (findings below). |
 | 5 | `uploader` | 22 | Done (findings below). |
-| 6 | `retry`, `tus-sender` | 4, 23 | |
+| 6 | `retry`, `tus-sender` | 4, 23 | `retry` done (findings below). |
 | 7 | `shared-ui` | 21 | First `.tsx`; React types (`RefObject`, context). |
 | 8 | `uploady` | 4 | |
 | 9 | `upload-button`, `upload-drop-zone`, `upload-paste`, `upload-preview`, `upload-url-input`, `native-uploady` | 3–7 each | |
@@ -188,6 +188,15 @@ Follows the internal dependency graph; each step only depends on packages above 
   The type test is unchanged apart from its import path.
   `@rpldy/uploady`'s types are unaffected: it gets uploader names through `shared-ui`'s `.d.ts`, which re-exports an explicit list. A probe of `uploady/types` with `skipLibCheck: false` compiles.
 - **Coverage**: 100% of statements, functions and lines; branches 270/273 with the same 210 tests. Master shows 515 statements and 224/226 branches. The instrumented totals differ (TS vs Flow source), and one more branch is reported uncovered (`processBatchItems.ts`, `getAllowedItem`'s `item &&`), although the tests and the built logic are identical. This instrumentation difference was not root-caused.
+
+## Step 6 findings (`retry`)
+
+- **D1 holds**: src imports `shared`, `simple-state` and `uploader`. `tsconfig.json` also references `life-events`, `sender`, `raw-uploader` and `abort`, because uploader's declarations import them. Checked with a clean `tsc -b packages/core/retry --listFiles` after deleting every `lib/types`: every `@rpldy` dep resolves to its generated `lib/types/index.d.ts`.
+- **Conversion choices**: `retryEnhancer` is typed as uploader's public `UploaderEnhancer`, with the public `UploaderType` and shared's `Trigger<any>`, like `chunked-sender`. This replaces the Flow `UploaderType<UploaderCreateOptions>` and `TriggerMethod`, and needs no casts. `RETRY_EXT` keeps its `: symbol` annotation, so it isn't emitted as `unique symbol`. `?T` parameters became optional or `T | null`. There were no Flow suppressions. Built output is identical to master's once comments are stripped (`lib/cjs`, `lib/esm`).
+- **Name mismatch**: the old `.d.ts` exported `RetryBatchMethod`, while the Flow `index` exported `BatchRetryMethod`. `retry-hooks`' `.d.ts` uses the first name and its Flow source the second. Both are exported now, with `RetryBatchMethod = BatchRetryMethod`. A probe of `retry-hooks/types` with `skipLibCheck: false` compiles, and a negative assignment to `RetryBatchMethod` fails, so the type isn't `any`.
+- **Flow stub** holds the Flow `types.js` method types, the consts, and `retryEnhancer` as `UploaderEnhancer<UploaderCreateOptions>` (retry-hooks re-exports it). `@rpldy/retry` previously resolved through `main:dev`; it now has a `module.name_mapper`.
+- **API gate**: nothing removed. `RetryMethod`'s parameter is named `itemId` (was `id`). Newly public names, already exported at runtime or by the Flow `index`: the value `RETRY_EXT` and the type `BatchRetryMethod`. The type test is unchanged apart from its import path.
+- **Coverage**: 100% of lines (54/54) and functions (17/17). Branches are 17/18; the uncovered one is `onItemFinalized`'s not-failed path. The Flow source also left 1 branch uncovered (9/10). The instrumented totals differ, as in step 5.
 
 ## Step 11: cleanup (1 PR)
 

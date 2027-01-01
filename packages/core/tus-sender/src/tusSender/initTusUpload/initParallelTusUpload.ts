@@ -1,4 +1,3 @@
-// @flow
 import { createBatchItem, FILE_STATES, logger } from "@rpldy/shared";
 import { createChunkedSender, getChunkDataFromFile, DEFAULT_CHUNK_SIZE } from "@rpldy/chunked-sender";
 import { createResumeSuccessResult, getHeadersWithoutContentRange } from "../utils";
@@ -8,8 +7,7 @@ import initTusUpload from "./initTusUpload";
 import createStateItemData from "./createStateItemData";
 import resumeUpload from "./resumeUpload";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { TriggerMethod } from "@rpldy/life-events";
+import type { BatchItem, FileLike, Trigger } from "@rpldy/shared";
 import type { OnProgress } from "@rpldy/sender";
 import type { ChunkedSender, ChunkedSendOptions } from "@rpldy/chunked-sender";
 import type { State, TusOptions, TusState } from "../../types";
@@ -30,7 +28,7 @@ const getParallelPartData = (item: BatchItem, partIdx: number, parallels: number
 
     return {
         identifier: `prll_${parallels}_p${partIdx}`,
-        item: createBatchItem(partData, `${item.id}_tusPrll`),
+        item: createBatchItem(partData as unknown as FileLike, `${item.id}_tusPrll`),
         start,
         end,
         orgItemId: item.id,
@@ -43,7 +41,7 @@ const initItemStateWithParallelData = (tusState: TusState, item: BatchItem, opti
 
         tusState.updateState((state: State) => {
             state.items[item.id].parallelParts = state.items[item.id].parallelParts || [];
-            state.items[item.id].parallelParts.push(ppData);
+            (state.items[item.id].parallelParts as ParallelPartData[]).push(ppData);
         });
 
         return ppData;
@@ -56,7 +54,7 @@ const issueParallelRequestsForItem = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     parallelChunkSender: ChunkedSender,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
 ) => {
     return parts.map((pp) =>
         initTusUpload(
@@ -66,6 +64,7 @@ const issueParallelRequestsForItem = (
                 ...sendOptions,
                 headers: getHeadersWithoutContentRange(sendOptions.headers),
                 //params will be sent as metadata with the finalizing request
+                //@ts-expect-error - null (not undefined) as before, SendOptions.params doesn't allow it
                 params: null,
             },
             onProgress,
@@ -83,7 +82,7 @@ const createParallelUpload = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     tusState: TusState,
-    trigger: TriggerMethod
+    trigger: Trigger<any>
 ): InitRequestResult => {
     const { options } = tusState.getState();
     const parallels = +options.parallel;
@@ -135,10 +134,10 @@ const resumeParallelUpload = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     tusState: TusState,
-    trigger: TriggerMethod
+    trigger: Trigger<any>
 ): InitRequestResult => {
     const resumeReq = resumeUpload(item, persistedUrl, tusState, trigger);
-    let afterResumeParallelAbort;
+    let afterResumeParallelAbort: (() => boolean) | undefined;
 
     const afterResumeRequest = resumeReq.request.then((data) => {
         const { isDone, uploadUrl } = (data || { uploadUrl: "", isDone: false });
@@ -179,7 +178,7 @@ const initParallelTusUpload = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     tusState: TusState,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
 ): InitRequestResult => {
     const { options } = tusState.getState();
     const item = items[0];

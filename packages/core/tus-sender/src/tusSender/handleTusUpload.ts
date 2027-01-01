@@ -1,4 +1,3 @@
-// @flow
 import { FILE_STATES, logger } from "@rpldy/shared";
 import { persistResumable } from "../resumableStore";
 import createUpload from "./initTusUpload/createUpload";
@@ -53,14 +52,14 @@ const handleTusUpload = (
 	onProgress: OnProgress,
 	tusState: TusState,
 	chunkedSender: ChunkedSender,
-	initRequest: Promise<?InitData>,
+	initRequest: Promise<InitData | null | undefined>,
 	isResume?: boolean,
-    parallelIdentifier: ?string,
+    parallelIdentifier?: string | null,
 ): Promise<UploadData> =>
     initRequest
-        .then((initData: ?InitData) => {
+        .then((initData: InitData | null | undefined) => {
             let request,
-                resumeFailed: ?boolean = false;
+                resumeFailed: boolean | null | undefined = false;
 
             if (initData) {
                 if (initData.isDone) {

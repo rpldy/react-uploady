@@ -1,4 +1,3 @@
-// @flow
 import { logger } from "@rpldy/shared";
 import { retrieveResumable } from "../../resumableStore";
 import createUpload from "./createUpload";
@@ -6,8 +5,7 @@ import resumeUpload from "./resumeUpload";
 import handleTusUpload from "../handleTusUpload";
 import createStateItemData from "./createStateItemData";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { TriggerMethod } from "@rpldy/life-events";
+import type { BatchItem, Trigger } from "@rpldy/shared";
 import type { ChunkedSender, ChunkedSendOptions, OnProgress } from "@rpldy/chunked-sender";
 import type { TusState } from "../../types";
 import type { InitRequestResult } from "../types";
@@ -18,9 +16,9 @@ const initTusUpload =  (items: BatchItem[],
                         onProgress: OnProgress,
                         tusState: TusState,
                         chunkedSender: ChunkedSender,
-                        trigger: TriggerMethod,
-                        parallelIdentifier: ?string = null,
-                        orgItemId: ?string = null,
+                        trigger: Trigger<any>,
+                        parallelIdentifier: string | null | undefined = null,
+                        orgItemId: string | null | undefined = null,
 ): InitRequestResult => {
     const { options } = tusState.getState(),
         item = items[0],

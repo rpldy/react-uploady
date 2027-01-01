@@ -1,4 +1,3 @@
-// @flow
 import { devFreeze } from "@rpldy/shared";
 
 export const TUS_EXT: symbol = Symbol.for("__upldy-tus__");
@@ -17,7 +16,10 @@ export const KNOWN_EXTENSIONS = {
 
 export const FD_STORAGE_PREFIX = "rpldy_tus_fd_";
 
-export const TUS_EVENTS: Readonly<{ RESUME_START: string, PART_START: string }> = devFreeze({
-    RESUME_START: "RESUME_START",
-    PART_START: "PART_START"
-});
+//a real enum (and not a frozen object) so the published type stays the same as before (ex: TUS_EVENTS.PART_START as a type)
+export enum TUS_EVENTS {
+    RESUME_START = "RESUME_START",
+    PART_START = "PART_START",
+}
+
+devFreeze(TUS_EVENTS);

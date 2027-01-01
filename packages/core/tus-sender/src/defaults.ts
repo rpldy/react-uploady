@@ -1,9 +1,8 @@
-// @flow
 import { devFreeze } from "@rpldy/shared";
 import { CHUNKED_DEFAULT_OPTIONS } from "@rpldy/chunked-sender";
-import type { TusOptions } from "./types";
+import type { MandatoryTusOptions } from "./types";
 
-export const DEFAULT_OPTIONS: { ...TusOptions, storagePrefix: string } = devFreeze({
+export const DEFAULT_OPTIONS: MandatoryTusOptions = devFreeze({
 	...CHUNKED_DEFAULT_OPTIONS,
     featureDetection: false,
 	featureDetectionUrl: null,

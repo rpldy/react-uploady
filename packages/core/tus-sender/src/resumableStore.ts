@@ -1,4 +1,3 @@
-// @flow
 import { logger } from "@rpldy/shared";
 import { safeLocalStorage } from "@rpldy/safe-storage";
 import { DEFAULT_OPTIONS } from "./defaults";
@@ -6,7 +5,7 @@ import { DEFAULT_OPTIONS } from "./defaults";
 import type { BatchItem } from "@rpldy/shared";
 import type { TusOptions } from "./types";
 
-const getPersistKey = (item: BatchItem, options: TusOptions, identifier: ?string) => {
+const getPersistKey = (item: BatchItem, options: TusOptions, identifier?: string | null) => {
 	const itemKey = [
 		item.file.name,
 		item.file.type,
@@ -20,7 +19,7 @@ const getPersistKey = (item: BatchItem, options: TusOptions, identifier: ?string
 	return `${options.storagePrefix || DEFAULT_OPTIONS.storagePrefix}${itemKey}`;
 };
 
-const persistResumable = (item: BatchItem, uploadUrl: string, options: TusOptions, identifier: ?string) => {
+const persistResumable = (item: BatchItem, uploadUrl: string, options: TusOptions, identifier?: string | null) => {
 	if (options.resume) {
 		safeLocalStorage.setItem(getPersistKey(item, options, identifier),
 			JSON.stringify({
@@ -46,7 +45,7 @@ const persistResumable = (item: BatchItem, uploadUrl: string, options: TusOption
 //     }
 // };
 
-const retrieveResumable = (item: BatchItem, options: TusOptions, identifier: ?string): string | void => {
+const retrieveResumable = (item: BatchItem, options: TusOptions, identifier?: string | null): string | void => {
 	let uploadUrl;
 	const key = getPersistKey(item, options, identifier);
 
@@ -66,7 +65,7 @@ const retrieveResumable = (item: BatchItem, options: TusOptions, identifier: ?st
 	return uploadUrl;
 };
 
-const removeResumable = (item: BatchItem, options: TusOptions, identifier: ?string) => {
+const removeResumable = (item: BatchItem, options: TusOptions, identifier?: string | null) => {
 	const key = getPersistKey(item, options, identifier);
 	safeLocalStorage.removeItem(key);
 };

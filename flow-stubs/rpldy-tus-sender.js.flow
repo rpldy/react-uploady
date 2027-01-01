@@ -1,0 +1,61 @@
+// @flow
+//@rpldy/tus-sender is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+//keeps the Flow source's types: tus-uploady spreads TusOptions into its props and types its event hooks with the event data types
+import type { BatchItem } from "@rpldy/shared";
+import type { ChunkedOptions, ChunkEventData } from "@rpldy/chunked-sender";
+import type { UploaderEnhancer, UploaderCreateOptions } from "@rpldy/uploader";
+
+export type TusOptions = {
+    ...ChunkedOptions,
+	version?: string,
+    featureDetection?: boolean,
+	featureDetectionUrl?: ?string,
+	onFeaturesDetected?: (string[]) => ?TusOptions,
+	resume?: boolean,
+    deferLength?: boolean,
+    overrideMethod?: boolean,
+	sendDataOnCreate?: boolean,
+    storagePrefix?: string,
+    lockedRetryDelay?: number,
+	forgetOnSuccess?: boolean,
+	ignoreModifiedDateInStorage?: boolean,
+    resumeHeaders?: any
+};
+
+export type ResumeStartEventData = {
+    url: string,
+    item: BatchItem,
+    resumeHeaders?: Object,
+};
+
+export type ResumeStartEventResponse = {
+    url?: string,
+    resumeHeaders?: Object,
+};
+
+export type PartStartEventData = {
+    url: string,
+    item: BatchItem,
+    headers: Object,
+    chunk: ChunkEventData;
+};
+
+export type PartStartResponseData = {
+    url?: string,
+    headers?: Object,
+};
+
+export type TusResumeStartEventData = ResumeStartEventData;
+export type TusResumeStartEventResponse = void | boolean | ResumeStartEventResponse;
+export type TusPartStartEventData = PartStartEventData;
+export type TusPartStartEventResponse = void | PartStartResponseData;
+
+declare export var CHUNKING_SUPPORT: boolean;
+declare export var TUS_SENDER_TYPE: string;
+declare export var TUS_EXT: symbol;
+declare export var TUS_EVENTS: Readonly<{ RESUME_START: string, PART_START: string }>;
+
+declare export var clearResumables: (options: TusOptions) => void;
+declare export var getTusEnhancer: (options?: TusOptions) => UploaderEnhancer<UploaderCreateOptions>;
+
+declare export default typeof getTusEnhancer;

@@ -1,4 +1,3 @@
-// @flow
 import type { BatchItem } from "@rpldy/shared";
 import type { State, TusOptions, TusState } from "../../types";
 
@@ -6,8 +5,8 @@ const createStateItemData = (
     item: BatchItem,
     tusState: TusState,
     options: TusOptions,
-    parallelIdentifier: ?string,
-    orgItemId: ?string
+    parallelIdentifier?: string | null,
+    orgItemId?: string | null
 ) => {
     tusState.updateState((state: State) => {
         state.items[item.id] = {

@@ -1,4 +1,4 @@
-import getTusEnhancer from "./index";
+import getTusEnhancer from "../lib/types";
 import createUploader from "@rpldy/uploader";
 
 const testGetTusEnhancer = (): void => {

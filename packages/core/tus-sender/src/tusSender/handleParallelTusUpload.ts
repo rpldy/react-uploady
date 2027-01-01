@@ -1,4 +1,3 @@
-// @flow
 import { request, logger, FILE_STATES, XhrPromise } from "@rpldy/shared";
 import { SUCCESS_CODES } from "../consts";
 import { persistResumable } from "../resumableStore";
@@ -11,11 +10,11 @@ import type { ParallelPartData } from "./types";
 
 const handleFinalizeResponse = (pXhr: XhrPromise, uploadData: UploadData, tusState: TusState, item: BatchItem): Promise<UploadData> =>
     pXhr
-        .catch((xhr: ?XMLHttpRequest) => {
+        .catch((xhr: XMLHttpRequest | null | undefined) => {
             logger.debugLog(`tusSender.finalizeParallel: finalize request failed unexpectedly!`, xhr);
             return xhr;
         })
-        .then((xhr: ?XMLHttpRequest) => {
+        .then((xhr: XMLHttpRequest | null | undefined) => {
             let result;
             const status = xhr?.status || 0;
             const successCode = !!~SUCCESS_CODES.indexOf(status);
@@ -68,7 +67,8 @@ const handleParallelTusUpload = (
                     throw new Error(`tusSender: something went wrong. found ${parallelUploadUrls.length} upload urls for ${+options.parallel} parts`);
                 }
 
-                const headers = {
+                //undefined values are skipped by request()
+                const headers: Record<string, any> = {
                     //add the headers from the original request
                     ...sendOptions.headers,
                     "tus-resumable": options.version,

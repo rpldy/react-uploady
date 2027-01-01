@@ -1,4 +1,3 @@
-// @flow
 import getTusEnhancer from "./getTusEnhancer";
 
 export {
@@ -26,5 +25,9 @@ export type {
     ResumeStartEventData,
     ResumeStartEventResponse,
     PartStartEventData,
-    PartStartResponseData
+    PartStartResponseData,
+    TusResumeStartEventData,
+    TusResumeStartEventResponse,
+    TusPartStartEventData,
+    TusPartStartEventResponse,
 } from "./types";

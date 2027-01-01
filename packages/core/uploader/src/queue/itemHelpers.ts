@@ -1,4 +1,3 @@
-// @flow
 import { ITEM_FINALIZE_STATES } from "../consts";
 
 import type { BatchItem } from "@rpldy/shared";

@@ -1,4 +1,3 @@
-// @flow
 import { BATCH_STATES, createBatchItem, getIsBatchItem, isPromise } from "@rpldy/shared";
 import { DEFAULT_FILTER } from "./defaults";
 import { getIsFileList } from "./utils";
@@ -14,29 +13,32 @@ import type { UploaderCreateOptions } from "./types";
 
 let bCounter = 0;
 
-const processFiles = (batchId: string, files: UploadInfo, isPending: boolean, fileFilter: ?FileFilterMethod): Promise<BatchItem[]> => {
+const processFiles = (
+    batchId: string,
+    files: ArrayLike<UploadInfo>,
+    isPending: boolean,
+    fileFilter: FileFilterMethod | null | undefined
+): Promise<BatchItem[]> => {
     const filterFn = fileFilter || DEFAULT_FILTER;
 
     //we need a simple array of (file, url) to pass to filter fn if its provided (files can be recycled batch items)
     const all: any[] = fileFilter ? Array.prototype
-        //$FlowExpectedError[invalid-this-arg] flow 0.153 !!!
-        .map.call(files, (f) => getIsBatchItem(f) ? (f.file || f.url) : f) :
+        .map.call(files, (f: UploadInfo) => getIsBatchItem(f) ? ((f as BatchItem).file || (f as BatchItem).url) : f) :
         //in case no filter fn, no need to map it
         [];
 
     return Promise.all(Array.prototype
-        //$FlowExpectedError[invalid-this-arg] flow 0.153 !!!
-        .map.call(files, (f, index) => {
+        .map.call(files, (f: UploadInfo, index: number) => {
             const filterResult = filterFn(all[index], index, all);
 
             return isPromise(filterResult) ?
-                filterResult.then((result: boolean) => !!result && f) :
+                filterResult.then((result: boolean | undefined) => !!result && f) :
                 (!!filterResult && f);
         }))
         .then((filtered) =>
             filtered
                 .filter(Boolean)
-                .map((f) => createBatchItem(f, batchId, isPending)));
+                .map((f) => createBatchItem(f as UploadInfo, batchId, isPending)));
 };
 
 const createBatch = (files: UploadInfo | UploadInfo[], uploaderId: string, options: UploaderCreateOptions): Promise<Batch> => {
@@ -49,7 +51,8 @@ const createBatch = (files: UploadInfo | UploadInfo[], uploaderId: string, optio
 
     const isPending = !options.autoUpload;
 
-    return processFiles(id, usedFiles, isPending, options.fileFilter)
+    //usedFiles is an array or a FileList
+    return processFiles(id, usedFiles as ArrayLike<UploadInfo>, isPending, options.fileFilter)
         .then((items) => {
             return {
                 id,

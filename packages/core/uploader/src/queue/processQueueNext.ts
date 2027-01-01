@@ -1,4 +1,3 @@
-// @flow
 import { logger, FILE_STATES } from "@rpldy/shared";
 import processBatchItems from "./processBatchItems";
 import {
@@ -22,7 +21,7 @@ const getIsItemInActiveRequest = (queue: QueueState, itemId: string): boolean =>
 const getIsItemReady = (item: BatchItem) =>
     item.state.valueOf() === (FILE_STATES.ADDED.valueOf());
 
-export const findNextItemIndex = (queue: QueueState): ?[string, number] => {
+export const findNextItemIndex = (queue: QueueState): [string, number] | null => {
     const state = queue.getState(),
         itemQueue = state.itemQueue,
         items = state.items;
@@ -54,13 +53,13 @@ export const findNextItemIndex = (queue: QueueState): ?[string, number] => {
     return nextItemId ? [batchId, itemIndex] : null;
 };
 
-export const getNextIdGroup = (queue: QueueState): ?string[] => {
+export const getNextIdGroup = (queue: QueueState): string[] | undefined => {
     const state = queue.getState(),
         itemQueue = state.itemQueue,
-     [nextBatchId, nextItemIndex] = findNextItemIndex(queue) || [];
+     [nextBatchId, nextItemIndex] = (findNextItemIndex(queue) || []) as [string, number];
 
-    let nextId = (nextBatchId && ~nextItemIndex) ? itemQueue[nextBatchId][nextItemIndex] : null,
-        nextGroup;
+    const nextId = (nextBatchId && ~nextItemIndex) ? itemQueue[nextBatchId][nextItemIndex] : null;
+    let nextGroup;
 
     if (nextId) {
         const { batchOptions } = state.batches[nextBatchId],
@@ -94,7 +93,7 @@ const processNextWithBatch = (queue: QueueState, ids: string[]) => {
         if (isNewBatchStarting(queue, ids[0])) {
             newBatchP = loadNewBatchForItem(queue, ids[0])
                 .then((allowBatch) => {
-                    let cancelled = !allowBatch;
+                    const cancelled = !allowBatch;
 
                     if (cancelled) {
                         cancelBatchForItem(queue, ids[0]);

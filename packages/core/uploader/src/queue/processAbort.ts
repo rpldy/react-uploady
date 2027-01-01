@@ -1,4 +1,3 @@
-// @flow
 import { invariant, BATCH_STATES } from "@rpldy/shared";
 import { UPLOADER_EVENTS } from "../consts";
 import processFinishedRequest from "./processFinishedRequest";

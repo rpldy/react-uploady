@@ -1,0 +1,75 @@
+// @flow
+//@rpldy/uploader is TypeScript now and Flow can't read it, .flowconfig maps it here (see plans/flow-to-ts.md - D8)
+//keeps the Flow source's types and signatures (generic UploaderType/UploaderEnhancer from raw-uploader)
+import type {
+    UploadInfo,
+    UploadOptions,
+    BatchItem,
+    Batch,
+} from "@rpldy/shared";
+import type { OnAndOnceMethod } from "@rpldy/life-events";
+import type { UploaderType, UploaderEnhancer } from "@rpldy/raw-uploader";
+import type { SendResult, SendMethod } from "@rpldy/sender";
+import type { CreateOptionsWithAbort } from "@rpldy/abort";
+
+export type UploaderCreateOptions = {|
+    ...CreateOptionsWithAbort,
+
+    //the send method to use. Allows overriding the method used to send files to the server for example using a mock (default: @rpldy/sender)
+    send?: ? SendMethod<any>,
+|};
+
+export type BatchItemSenderSendMethod = (BatchItem[], Batch, UploaderCreateOptions) => SendResult;
+
+export type ItemsSender = {
+	send: BatchItemSenderSendMethod,
+	on: OnAndOnceMethod,
+};
+
+export type UploaderProcessor = {|
+    abort: (id?: string) => void,
+    abortBatch: (batchId: string) => void,
+    addNewBatch: (
+        files: UploadInfo | UploadInfo[],
+        processOptions: UploaderCreateOptions
+    ) => Promise<?Batch>,
+    clearPendingBatches: () => void,
+    processPendingBatches: (uploadOptions: ?UploadOptions) => void,
+|};
+
+export type UploadyUploaderType = UploaderType<UploaderCreateOptions>;
+
+export type { TriggerMethod } from "@rpldy/life-events";
+export type { UploaderType, UploaderEnhancer, RawCreateOptions } from "@rpldy/raw-uploader";
+
+declare export var UPLOADER_EVENTS: Readonly<{
+    BATCH_ADD: string,
+    BATCH_START: string,
+    BATCH_PROGRESS: string,
+    BATCH_FINISH: string,
+    BATCH_ABORT: string,
+    BATCH_CANCEL: string,
+    BATCH_ERROR: string,
+    BATCH_FINALIZE: string,
+    ITEM_START: string,
+    ITEM_CANCEL: string,
+    ITEM_PROGRESS: string,
+    ITEM_FINISH: string,
+    ITEM_ABORT: string,
+    ITEM_ERROR: string,
+    ITEM_FINALIZE: string,
+    REQUEST_PRE_SEND: string,
+    ALL_ABORT: string,
+}>;
+
+declare export var DEFAULT_OPTIONS: {| ...UploaderCreateOptions, method: string |};
+
+declare export var composeEnhancers: (...enhancers: UploaderEnhancer<any>[]) => ((uploader: UploaderType<any>, ...args: Array<any>) => UploaderType<any>);
+
+declare export var createUploader: (options?: UploaderCreateOptions) => UploadyUploaderType;
+
+declare export default typeof createUploader;
+
+export * from "@rpldy/sender";
+
+export { FILE_STATES, BATCH_STATES } from "@rpldy/shared";

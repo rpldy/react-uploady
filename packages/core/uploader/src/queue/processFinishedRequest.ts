@@ -1,4 +1,3 @@
-// @flow
 import { FILE_STATES, logger } from "@rpldy/shared";
 import { UPLOADER_EVENTS, ITEM_FINALIZE_STATES } from "../consts";
 import { cleanUpFinishedBatches, incrementBatchFinishedCounter, getBatchDataFromItemId } from "./batchHelpers";
@@ -8,23 +7,16 @@ import type { BatchItem } from "@rpldy/shared";
 import type { ProcessNextMethod, QueueState, FinishedItemData } from "./types";
 
 type FileStateToEventMap = {
-    [string]: ?string,
+    [key: string]: string | null | undefined,
 };
 
-// flow infers the computed-key value type from the first (null) entry, hence the suppressions below
 export const FILE_STATE_TO_EVENT_MAP: FileStateToEventMap = {
     [FILE_STATES.PENDING.valueOf()]: null,
-    // $FlowFixMe[incompatible-type]
     [FILE_STATES.ADDED.valueOf()]: UPLOADER_EVENTS.ITEM_START,
-    // $FlowFixMe[incompatible-type]
     [FILE_STATES.FINISHED.valueOf()]: UPLOADER_EVENTS.ITEM_FINISH,
-    // $FlowFixMe[incompatible-type]
     [FILE_STATES.ERROR.valueOf()]: UPLOADER_EVENTS.ITEM_ERROR,
-    // $FlowFixMe[incompatible-type]
     [FILE_STATES.CANCELLED.valueOf()]: UPLOADER_EVENTS.ITEM_CANCEL,
-    // $FlowFixMe[incompatible-type]
     [FILE_STATES.ABORTED.valueOf()]: UPLOADER_EVENTS.ITEM_ABORT,
-    // $FlowFixMe[incompatible-type]
     [FILE_STATES.UPLOADING.valueOf()]: UPLOADER_EVENTS.ITEM_PROGRESS,
 };
 

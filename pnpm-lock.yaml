@@ -458,10 +458,6 @@ importers:
       '@rpldy/simple-state':
         specifier: workspace:*
         version: link:../simple-state
-    devDependencies:
-      flow-bin:
-        specifier: ^0.339.0
-        version: 0.339.0
 
   packages/native/native-uploady:
     dependencies:

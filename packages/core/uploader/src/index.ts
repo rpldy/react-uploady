@@ -1,4 +1,3 @@
-// @flow
 import createUploader from "./uploader";
 import composeEnhancers from "./composeEnhancers";
 import { UPLOADER_EVENTS } from "./consts";
@@ -22,16 +21,26 @@ export {
 } from "@rpldy/shared";
 
 export type {
+    Batch,
+    BatchItem,
+    FileFilterMethod,
+    Trigger,
+} from "@rpldy/shared";
+
+export type {
     TriggerMethod
 } from "@rpldy/life-events";
 
 export type {
-    UploaderType,
-    UploaderEnhancer,
     RawCreateOptions,
+    UploadAddMethod,
 } from "@rpldy/raw-uploader";
 
 export type {
+    CreateOptions,
+    UploaderType,
+    UploaderEnhancer,
+    UploaderCreator,
     UploaderCreateOptions,
-    UploadyUploaderType
+    UploadyUploaderType,
 } from "./types";

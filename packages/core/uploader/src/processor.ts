@@ -1,4 +1,3 @@
-// @flow
 import { logger } from "@rpldy/shared";
 import { UPLOADER_EVENTS } from "./consts";
 import createUploadQueue from "./queue";
@@ -26,7 +25,7 @@ const createProcessor =
             }
         };
 
-        const addNewBatch = (files: UploadInfo | UploadInfo[], processOptions: UploaderCreateOptions): Promise<?Batch> =>
+        const addNewBatch = (files: UploadInfo | UploadInfo[], processOptions: UploaderCreateOptions): Promise<Batch | null> =>
             createBatch(files, uploaderId, processOptions)
                 .then((batch) => {
                     let resultP;
@@ -60,7 +59,7 @@ const createProcessor =
             queue.clearPendingBatches();
         };
 
-        const processPendingBatches = (uploadOptions: ?UploadOptions) => {
+        const processPendingBatches = (uploadOptions?: UploadOptions | null) => {
             queue.uploadPendingBatches(uploadOptions);
         };
 

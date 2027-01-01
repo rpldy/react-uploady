@@ -1,4 +1,3 @@
-// @flow
 import { isFunction, logger, throttle } from "@rpldy/shared";
 import addLife from "@rpldy/life-events";
 //TODO (v2): Load using enhancer to allow using uploader (tree-shake) that doesnt import the defualt sender if not needed
@@ -8,6 +7,7 @@ import { DEFAULT_OPTIONS, DEFAULT_PARAM_NAME } from "./defaults";
 
 import type { Batch, BatchItem } from "@rpldy/shared";
 import type { TriggerMethod } from "@rpldy/life-events";
+import type { SenderProgressEvent } from "@rpldy/sender";
 import type { ItemsSender, UploaderCreateOptions, BatchItemSenderSendMethod } from "./types";
 
 const reportItemsProgress = (items: BatchItem[], completed: number, loaded: number, total: number, trigger: TriggerMethod) => {
@@ -22,7 +22,7 @@ const reportItemsProgress = (items: BatchItem[], completed: number, loaded: numb
     });
 };
 
-const onItemUploadProgress = (items: BatchItem[], batch: Batch, e: ProgressEvent, trigger: TriggerMethod) => {
+const onItemUploadProgress = (items: BatchItem[], batch: Batch, e: SenderProgressEvent, trigger: TriggerMethod) => {
     const completed = Math.min(((e.loaded / e.total) * 100), 100),
         //average the bytes loaded across the files in the group
         completedPerItem = completed / items.length,
@@ -40,7 +40,9 @@ const createBatchItemsSender = (): ItemsSender => {
             url = destination?.url;
 
         const throttledProgress = throttle(
-            (e: ProgressEvent) => onItemUploadProgress(items, batch, e, trigger), PROGRESS_DELAY, true);
+            (e: SenderProgressEvent) => onItemUploadProgress(items, batch, e, trigger), PROGRESS_DELAY,
+            //@ts-expect-error - just-throttle takes an options object, `true` is ignored at runtime (leading is the default anyway)
+            true);
 
         const send = isFunction(batchOptions.send) ? batchOptions.send : defaultSend;
 

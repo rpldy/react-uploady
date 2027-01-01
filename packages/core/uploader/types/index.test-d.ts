@@ -1,4 +1,4 @@
-import { createUploader, UploaderType, composeEnhancers, UploaderEnhancer, FileFilterMethod, Trigger } from "./index";
+import { createUploader, UploaderType, composeEnhancers, UploaderEnhancer, FileFilterMethod, Trigger } from "../lib/types";
 
 const testCreateUploader = (): void => {
 

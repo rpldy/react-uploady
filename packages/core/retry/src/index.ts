@@ -1,5 +1,3 @@
-// @flow
-
 export { default, default as retryEnhancer } from "./retry";
 
 export {
@@ -9,6 +7,7 @@ export {
 
 export type {
     BatchRetryMethod,
+    RetryBatchMethod,
     RetryMethod
 } from "./types";
 

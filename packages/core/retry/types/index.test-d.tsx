@@ -1,4 +1,4 @@
-import retryEnhancer from "./index";
+import retryEnhancer from "../lib/types";
 import createUploader from "@rpldy/uploader";
 
 const testEnhancer = (): void => {

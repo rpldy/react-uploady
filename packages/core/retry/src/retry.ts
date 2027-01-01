@@ -1,14 +1,13 @@
-// @flow
 import { FILE_STATES, logger } from "@rpldy/shared";
 import createState from "@rpldy/simple-state";
 import { UPLOADER_EVENTS } from "@rpldy/uploader";
 import { RETRY_EXT, RETRY_EVENT } from "./consts";
 
-import type { UploaderType, UploaderCreateOptions, TriggerMethod } from "@rpldy/uploader";
-import type { BatchItem, UploadOptions, FILE_STATES as FileStatesType } from "@rpldy/shared";
+import type { UploaderType, UploaderEnhancer } from "@rpldy/uploader";
+import type { BatchItem, UploadOptions, Trigger } from "@rpldy/shared";
 import type { State, RetryState } from "./types";
 
-const FAILED_STATES: Array<FileStatesType> = [FILE_STATES.ABORTED, FILE_STATES.ERROR];
+const FAILED_STATES: FILE_STATES[] = [FILE_STATES.ABORTED, FILE_STATES.ERROR];
 
 const removeItemFromState = (retryState: RetryState, id: string) => {
     retryState.updateState((state: State) => {
@@ -26,11 +25,11 @@ const removeItemFromState = (retryState: RetryState, id: string) => {
 };
 
 const uploadFailedIds = (
-    uploader: UploaderType<UploaderCreateOptions>,
+    uploader: UploaderType,
     retryState: RetryState,
-    trigger: TriggerMethod,
-    ids: ?string[],
-    options: ?UploadOptions
+    trigger: Trigger<any>,
+    ids: string[] | null,
+    options?: UploadOptions
 ) => {
     const failed = retryState.getState().failed;
     const failedIds = ids || Object.keys(failed);
@@ -46,29 +45,29 @@ const uploadFailedIds = (
 
 		trigger(RETRY_EVENT, { items: uploads, options: retryOptions });
         failedIds?.forEach((id) => removeItemFromState(retryState, id));
-		uploader.add(uploads, retryOptions as ?UploadOptions);
+		uploader.add(uploads, retryOptions as UploadOptions);
 	}
 
     return !!uploads.length;
 };
 
 const retryItem = (
-    uploader: UploaderType<UploaderCreateOptions>,
+    uploader: UploaderType,
     retryState: RetryState,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
     itemId: string,
-    options: ?UploadOptions
+    options?: UploadOptions
 ): boolean => {
     logger.debugLog(`uploady.retry: about to retry item: ${itemId}`);
     return uploadFailedIds(uploader, retryState, trigger, [itemId], options);
 };
 
 const retry = (
-    uploader: UploaderType<UploaderCreateOptions>,
+    uploader: UploaderType,
     retryState: RetryState,
-    trigger: TriggerMethod,
-    itemId: ?string,
-    options: ?UploadOptions
+    trigger: Trigger<any>,
+    itemId: string | undefined,
+    options?: UploadOptions
 ): boolean => {
     let result;
 
@@ -83,11 +82,11 @@ const retry = (
 };
 
 const retryBatch = (
-    uploader: UploaderType<UploaderCreateOptions>,
+    uploader: UploaderType,
     retryState: RetryState,
-    trigger: TriggerMethod,
+    trigger: Trigger<any>,
     batchId: string,
-    options: ?UploadOptions
+    options?: UploadOptions
 ): boolean => {
     logger.debugLog(`uploady.retry: about to retry batch: ${batchId}`);
 
@@ -106,14 +105,14 @@ const createRetryState = (): RetryState => {
     });
 
     return {
-        updateState: (updater: (State) => void) => {
+        updateState: (updater: (state: State) => void) => {
             update(updater);
         },
         getState: () => state,
     };
 };
 
-const registerEvents = (uploader: UploaderType<UploaderCreateOptions>, retryState: RetryState) => {
+const registerEvents = (uploader: UploaderType, retryState: RetryState) => {
     const onItemFinalized = (item: BatchItem) => {
         if (FAILED_STATES.includes(item.state)) {
             retryState.updateState((state: State) => {
@@ -130,7 +129,7 @@ const registerEvents = (uploader: UploaderType<UploaderCreateOptions>, retryStat
 /**
  * an uploader enhancer function to add retry functionality
  */
-const retryEnhancer = (uploader: UploaderType<UploaderCreateOptions>, trigger: TriggerMethod): UploaderType<UploaderCreateOptions> => {
+const retryEnhancer: UploaderEnhancer = (uploader: UploaderType, trigger: Trigger<any>): UploaderType => {
     const retryState = createRetryState();
 
     registerEvents(uploader, retryState);

@@ -1,20 +1,22 @@
-// @flow
 import type { BatchItem, UploadOptions } from "@rpldy/shared";
 
 export type State = {
     batchIdsMap: {
-        [string]: string[]
+        [batchId: string]: string[]
     },
     failed: {
-        [string]: BatchItem
+        [itemId: string]: BatchItem
     },
 };
 
 export type RetryState = {
-    updateState: ((State) => void) => void,
+    updateState: (updater: (state: State) => void) => void,
     getState: () => State,
 };
 
 export type BatchRetryMethod = (batchId: string, options?: UploadOptions) => boolean;
+
+//the name the hand-written .d.ts exported
+export type RetryBatchMethod = BatchRetryMethod;
 
 export type RetryMethod = (itemId?: string, options?: UploadOptions) => boolean;

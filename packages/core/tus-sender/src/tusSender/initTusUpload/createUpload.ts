@@ -1,4 +1,3 @@
-// @flow
 import { logger, request } from "@rpldy/shared";
 import { getChunkDataFromFile } from "@rpldy/chunked-sender";
 import { SUCCESS_CODES } from "../../consts";
@@ -29,10 +28,10 @@ export const resolveUploadUrl = (createUrl: string, location: string): string =>
 };
 
 const handleSuccessfulCreateResponse =
-    (item: BatchItem, url: string, tusState: TusState, createResponse: XMLHttpRequest, sentData: ?FileLike | Blob): InitData => {
+    (item: BatchItem, url: string, tusState: TusState, createResponse: XMLHttpRequest, sentData: FileLike | Blob | null | undefined): InitData => {
         const { options } = tusState.getState();
-        // $FlowFixMe[incompatible-type] - Location header is expected on a successful create response
-        const uploadUrl = resolveUploadUrl(url, createResponse.getResponseHeader("Location"));
+        //Location header is expected on a successful create response
+        const uploadUrl = resolveUploadUrl(url, createResponse.getResponseHeader("Location") as string);
         let offset = 0,
             isDone = false;
 
@@ -60,9 +59,16 @@ const handleSuccessfulCreateResponse =
         };
     };
 
-const createUpload = (item: BatchItem, url: string, tusState: TusState, sendOptions: SendOptions, parallelIdentifier: ?string): InitUploadResult => {
+const createUpload = (
+    item: BatchItem,
+    url: string,
+    tusState: TusState,
+    sendOptions: SendOptions,
+    parallelIdentifier?: string | null
+): InitUploadResult => {
     const { options } = tusState.getState();
-    const headers = {
+    //undefined values are skipped by request()
+    const headers: Record<string, any> = {
         "tus-resumable": options.version,
         "Upload-Defer-Length": options.deferLength ? 1 : undefined,
         "Upload-Length": !options.deferLength ? item.file.size : undefined,

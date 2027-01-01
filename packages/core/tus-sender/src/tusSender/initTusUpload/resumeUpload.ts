@@ -1,12 +1,10 @@
-// @flow
 import { logger, request, triggerUpdater, getMerge, XhrPromise } from "@rpldy/shared";
 import { unwrap } from "@rpldy/simple-state";
 import { SUCCESS_CODES, TUS_EVENTS } from "../../consts";
 import { removeResumable } from "../../resumableStore";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { TriggerMethod } from "@rpldy/life-events";
-import type { InitData, InitUploadResult, ResumeStartEventData, ResumeStartEventResponse } from "../types";
+import type { BatchItem, Trigger } from "@rpldy/shared";
+import type { InitData, InitUploadResult, ResumeStartEventResponse } from "../types";
 import type { State, TusState, TusOptions } from "../../types";
 
 const mergeWithUndefined = getMerge({ undefinedOverwrites: true });
@@ -46,18 +44,18 @@ const resumeWithDelay = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: TriggerMethod,
-    parallelIdentifier: ?string,
+    trigger: Trigger<unknown>,
+    parallelIdentifier: string | null | undefined,
     attempt: number
 ) =>
-	new Promise<?InitData>((resolve) => {
+	new Promise<InitData | null | undefined>((resolve) => {
 		setTimeout(() => {
 			makeResumeRequest(item, url, tusState, trigger, parallelIdentifier, attempt)
 				.request.then(resolve);
 		}, tusState.getState().options.lockedRetryDelay);
 	});
 
-const handleResumeFail = (item: BatchItem, options: TusOptions, parallelIdentifier: ?string): InitData => {
+const handleResumeFail = (item: BatchItem, options: TusOptions, parallelIdentifier: string | null | undefined): InitData => {
 	removeResumable(item, options, parallelIdentifier);
 
 	return {
@@ -72,8 +70,8 @@ const handleResumeResponse = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: TriggerMethod,
-    parallelIdentifier: ?string,
+    trigger: Trigger<unknown>,
+    parallelIdentifier: string | null | undefined,
     attempt: number
 ) => {
     let result;
@@ -95,25 +93,27 @@ const handleResumeResponse = (
     return result;
 };
 
-type UpdatedRequestResult = () => ?XhrPromise;
+type UpdatedRequestResult = () => XhrPromise | null | undefined;
 
 const getUpdatedRequest = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: TriggerMethod
+    trigger: Trigger<unknown>
 ): Promise<UpdatedRequestResult> => {
     const { options } = tusState.getState();
 
-    return (triggerUpdater<ResumeStartEventData>(trigger, TUS_EVENTS.RESUME_START, {
+    //the uploader's trigger is shared by all events, RESUME_START handlers return ResumeStartEventResponse
+    return (triggerUpdater(trigger as Trigger<ResumeStartEventResponse | boolean>, TUS_EVENTS.RESUME_START, {
         url,
         item: unwrap(item),
         resumeHeaders: unwrap(options.resumeHeaders),
-    }) as any as Promise<ResumeStartEventResponse>)
-        .then((response: ResumeStartEventResponse | boolean) => {
-            let result;
+    }) as Promise<ResumeStartEventResponse | boolean | null | undefined>)
+        .then((response) => {
+            let result: XhrPromise | undefined;
 
-            const updatedData = typeof response === "boolean" ? (response === false ? { stop: true } : {}) : ((response as any) || {});
+            const updatedData: ResumeStartEventResponse & { stop?: boolean } =
+                typeof response === "boolean" ? (response === false ? { stop: true } : {}) : (response || {});
 
             if (updatedData.stop) {
                 logger.debugLog(`tusSender.resume: received false from TUS RESUME_START event - cancelling resume attempt for item: ${item.id}`);
@@ -138,8 +138,8 @@ const makeResumeRequest = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: TriggerMethod,
-    parallelIdentifier: ?string,
+    trigger: Trigger<unknown>,
+    parallelIdentifier: string | null | undefined,
     attempt: number
 ): InitUploadResult => {
     const { options } = tusState.getState();
@@ -149,7 +149,7 @@ const makeResumeRequest = (
 
     const updateRequestPromise = getUpdatedRequest(item, url, tusState, trigger);
 
-    const updatedRequest: Promise<?InitData> = updateRequestPromise.then((getXhr) => {
+    const updatedRequest: Promise<InitData | null | undefined> = updateRequestPromise.then((getXhr) => {
         const xhrPromise = getXhr();
         resumeFinished = (xhrPromise === null);
         const callOnFail = () => handleResumeFail(item, options, parallelIdentifier);
@@ -198,8 +198,8 @@ const resumeUpload = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: TriggerMethod,
-    parallelIdentifier: ?string
+    trigger: Trigger<unknown>,
+    parallelIdentifier?: string | null
 ): InitUploadResult =>
     makeResumeRequest(item, url, tusState, trigger, parallelIdentifier, 0);
 

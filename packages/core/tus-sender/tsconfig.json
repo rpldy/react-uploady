@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "declarationDir": "lib/types",
+    "tsBuildInfoFile": "lib/types/tsconfig.tsbuildinfo"
+  },
+  "include": ["src"],
+  "exclude": ["src/**/tests/**", "src/**/*.test.*"],
+  "references": [
+    { "path": "../shared" },
+    { "path": "../simple-state" },
+    { "path": "../safe-storage" },
+    { "path": "../life-events" },
+    { "path": "../sender" },
+    { "path": "../raw-uploader" },
+    { "path": "../abort" },
+    { "path": "../uploader" },
+    { "path": "../chunked-sender" }
+  ]
+}

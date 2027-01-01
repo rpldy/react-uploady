@@ -1,4 +1,3 @@
-// @flow
 import { logger } from "@rpldy/shared";
 import { CHUNKING_SUPPORT, createChunkedSender } from "@rpldy/chunked-sender";
 import xhrSend, { MissingUrlError, type SendMethod, type SendOptions } from "@rpldy/sender";
@@ -7,18 +6,17 @@ import doFeatureDetection from "../featureDetection";
 import { initTusUpload, initParallelTusUpload } from "./initTusUpload";
 import handleEvents from "./handleEvents";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { TriggerMethod } from "@rpldy/life-events";
+import type { BatchItem, Trigger } from "@rpldy/shared";
 import type {
 	ChunkedSender,
 	OnProgress,
 	ChunkedSendOptions,
 	SendResult,
 } from "@rpldy/chunked-sender";
-import type { UploaderCreateOptions, UploaderType } from "@rpldy/uploader";
+import type { UploaderType } from "@rpldy/uploader";
 import type { RequestResult, TusState } from "../types";
 
-const getChunkedSender = (tusState: TusState, trigger: TriggerMethod): ChunkedSender =>
+const getChunkedSender = (tusState: TusState, trigger: Trigger<unknown>): ChunkedSender =>
     createChunkedSender(tusState.getState().options, trigger);
 
 const doUpload = (
@@ -27,10 +25,10 @@ const doUpload = (
 	sendOptions: ChunkedSendOptions,
 	onProgress: OnProgress,
 	tusState: TusState,
-	fdRequest: ?RequestResult<void>,
-    trigger: TriggerMethod,
+	fdRequest: RequestResult<void> | null | undefined,
+    trigger: Trigger<unknown>,
 ) => {
-	let tusAbort;
+	let tusAbort: (() => boolean) | undefined;
 
 	const callInit = () => {
         const parallel = +tusState.getState().options.parallel;
@@ -57,15 +55,15 @@ const doUpload = (
 };
 
 const getTusSend = (
-    uploader: UploaderType<UploaderCreateOptions>,
+    uploader: UploaderType,
     tusState: TusState,
-    trigger: TriggerMethod
+    trigger: Trigger<unknown>
 ): SendMethod<ChunkedSendOptions> | SendMethod<SendOptions> => {
     const tusSend = (
         items: BatchItem[],
-        url: ?string,
+        url: string | null | undefined,
         sendOptions: ChunkedSendOptions,
-        onProgress: OnProgress
+        onProgress?: OnProgress
     ): SendResult => {
         let result;
 
@@ -82,7 +80,7 @@ const getTusSend = (
             //TUS only supports a single file upload (no grouping)
             logger.debugLog(`tusSender: sending file using TUS protocol`);
 
-            let fdRequest = tusState.getState().options.featureDetection ?
+            const fdRequest = tusState.getState().options.featureDetection ?
                 doFeatureDetection(url, tusState) :
                 null;
 
@@ -90,7 +88,8 @@ const getTusSend = (
                 items,
                 url,
                 sendOptions,
-                onProgress,
+                //uploader always passes onProgress
+                onProgress as OnProgress,
                 tusState,
                 fdRequest,
                 trigger

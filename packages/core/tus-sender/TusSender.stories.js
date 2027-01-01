@@ -9,12 +9,12 @@ import {
     type CsfExport,
     type UploadyStory,
 } from "../../../story-helpers";
-import getTusEnhancer from "./src";
+import getTusEnhancer from "@rpldy/tus-sender";
 import Readme from "./TusSender.storydoc.mdx";
 
 import type { Node } from "react";
 import type { UploadyUploaderType, UploaderEnhancer } from "@rpldy/uploader";
-import type { TusOptions } from "./src";
+import type { TusOptions } from "@rpldy/tus-sender";
 
 logger.setDebug(true);
 

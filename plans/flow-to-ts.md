@@ -85,7 +85,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 | 3 | `raw-uploader`, `chunked-sender` | 2, 19 | Both done (findings below). |
 | 4 | `abort` | 5 | Done (findings below). |
 | 5 | `uploader` | 22 | Done (findings below). |
-| 6 | `retry`, `tus-sender` | 4, 23 | `retry` done (findings below). |
+| 6 | `retry`, `tus-sender` | 4, 23 | `retry`, `tus-sender` done (findings below). |
 | 7 | `shared-ui` | 21 | First `.tsx`; React types (`RefObject`, context). |
 | 8 | `uploady` | 4 | |
 | 9 | `upload-button`, `upload-drop-zone`, `upload-paste`, `upload-preview`, `upload-url-input`, `native-uploady` | 3–7 each | |
@@ -197,6 +197,32 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Flow stub** holds the Flow `types.js` method types, the consts, and `retryEnhancer` as `UploaderEnhancer<UploaderCreateOptions>` (retry-hooks re-exports it). `@rpldy/retry` previously resolved through `main:dev`; it now has a `module.name_mapper`.
 - **API gate**: nothing removed. `RetryMethod`'s parameter is named `itemId` (was `id`). Newly public names, already exported at runtime or by the Flow `index`: the value `RETRY_EXT` and the type `BatchRetryMethod`. The type test is unchanged apart from its import path.
 - **Coverage**: 100% of lines (54/54) and functions (17/17). Branches are 17/18; the uncovered one is `onItemFinalized`'s not-failed path (the tests only finalize `ERROR`/`ABORTED` items). The Flow source also left 1 branch uncovered (9/10), but lcov reports it on a function-signature line, so the mapping is off. The instrumented totals differ, as in step 5; not root-caused.
+
+## Step 6 findings (`tus-sender`)
+
+- **D1 holds**: `tsconfig.json` references `shared`, `simple-state`, `safe-storage`, `life-events`, `sender`, `raw-uploader`, `abort`, `uploader` and `chunked-sender`. src no longer imports `life-events`; the reference is there because the declarations of `uploader` and `chunked-sender` import it. Checked with a clean `tsc -b packages/core/tus-sender --listFiles` after deleting every `lib/types`: all 9 `@rpldy` deps resolve to their generated `lib/types/index.d.ts`. Note: src imports `@rpldy/uploader` at runtime (`UPLOADER_EVENTS`), but it is only a devDependency. This predates the conversion and was left unchanged.
+- **Conversion choices**:
+  - `getTusEnhancer` returns uploader's public `UploaderEnhancer`, with `UploaderType`, like `retry`.
+  - Internally the trigger is `Trigger<unknown>`, because one trigger serves every event. The `RESUME_START` and `PART_START` `triggerUpdater` calls narrow it to that event's response type, which replaced two `as any as Promise<…>` casts and two `as any`s. The Flow code passed the event data type (`ResumeStartEventData`, `PartStartEventData`) as `triggerUpdater`'s generic, but the generic is the handler response type. The public `.d.ts` and the built output are unchanged.
+  - `TUS_EVENTS` is a real enum plus `devFreeze`, like `CHUNK_EVENTS`.
+  - `MandatoryTusOptions` is the options type after defaults are merged. It replaces the Flow code's reliance on the inexact `TusOptions`.
+  - Flow `Object` headers became `Record<string, string>`.
+  - `?T` trailing parameters became optional.
+- **Flow suppressions**:
+  - `createUpload`: the `Location` header suppression became a cast to `string`.
+  - `initParallelTusUpload`: `params: null` is kept under `@ts-expect-error`, because `SendOptions.params` doesn't allow `null`. Changing it to `undefined` would be a runtime change.
+  - `tusSend`: one `let` became `const`.
+  - Built output is unchanged except for comments, the enum and that `const` (checked with a comment-stripped diff of `lib/cjs` and `lib/esm`).
+- **Old `.d.ts` names**: `TusResumeStartEventData`, `TusResumeStartEventResponse`, `TusPartStartEventData` and `TusPartStartEventResponse` are kept as aliases of the Flow source's types. `tus-uploady`'s `.d.ts` imports them. A probe showed that each is mutually assignable with the old `.d.ts` type, and that a negative assignment fails (so none is `any`). `tus-uploady/types` compiles with `skipLibCheck: false`.
+- **Flow stub**: `TusOptions` is a real object type that spreads `ChunkedOptions`, because `tus-uploady` spreads `$Exact<TusOptions>`. It also holds the event types, the `Tus*` aliases and the values with their Flow signatures. `TusSender.stories.js` imports `@rpldy/tus-sender` instead of `./src`.
+- **API gate**: nothing removed. Changes that need approval:
+  - `clearResumables` was `() => void` in the old `.d.ts` and is now `(options: TusOptions) => void`. At runtime it throws without options, and `tus-uploady` always passes them.
+  - `getTusEnhancer`'s `options` is now optional (it was required). The runtime merges in defaults.
+  - Newly public names, already exported by the Flow `index`:
+    - values: `TUS_SENDER_TYPE`, `TUS_EXT`;
+    - types: `ResumeStartEventData`, `ResumeStartEventResponse`, `PartStartEventData`, `PartStartResponseData`.
+  - The type test is unchanged apart from its import path.
+- **Coverage**: 100% of lines (473/473) and functions (119/119). Branches are 258/263; master's Flow source is at 211/215 (measured on `origin/master`, same 146 tests). The uncovered branches are the same fallbacks: `handleEvents` (`headers || {}`), `handleParallelTusUpload` (`|| []`), `tusSend` (`abort() || false`), `initParallelTusUpload` (`chunkSize || DEFAULT_CHUNK_SIZE`). The fifth is `resumeUpload`'s `if (pXhr)` else path. Its logic is unchanged from master, but master doesn't report it (lcov puts master's misses on function-signature lines, so the mapping is off). Neither side has an ignore comment. The instrumented totals differ, as in step 5; not root-caused.
 
 ## Step 11: cleanup (1 PR)
 

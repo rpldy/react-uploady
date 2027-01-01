@@ -11,6 +11,7 @@
     { "path": "packages/core/chunked-sender" },
     { "path": "packages/core/abort" },
     { "path": "packages/core/uploader" },
-    { "path": "packages/core/retry" }
+    { "path": "packages/core/retry" },
+    { "path": "packages/core/tus-sender" }
   ]
 }

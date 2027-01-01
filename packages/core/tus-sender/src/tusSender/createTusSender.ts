@@ -1,14 +1,13 @@
-// @flow
 import { logger, hasWindow } from "@rpldy/shared";
 import createState from "@rpldy/simple-state";
 import { getMandatoryOptions } from "../utils";
 import getTusSend from "./tusSend";
 
-import type { UploaderType, UploaderCreateOptions } from "@rpldy/uploader";
-import type { TusOptions, State, TusState } from "../types";
-import type { TriggerMethod } from "@rpldy/life-events";
+import type { UploaderType } from "@rpldy/uploader";
+import type { TusOptions, MandatoryTusOptions, State, TusState } from "../types";
+import type { Trigger } from "@rpldy/shared";
 
-const initializeState = (uploader: UploaderType<UploaderCreateOptions>, options: ?TusOptions): TusState => {
+const initializeState = (uploader: UploaderType, options: MandatoryTusOptions): TusState => {
     const { state, update } = createState<State>({
         options,
         items: {},
@@ -31,7 +30,7 @@ const initializeState = (uploader: UploaderType<UploaderCreateOptions>, options:
     return tusState;
 };
 
-const getResolvedOptions = (options: ?TusOptions): TusOptions => {
+const getResolvedOptions = (options?: TusOptions | null): MandatoryTusOptions => {
     const resolvedOptions = getMandatoryOptions(options);
 
     if ((resolvedOptions.sendDataOnCreate || resolvedOptions.parallel) && resolvedOptions.deferLength) {
@@ -46,10 +45,10 @@ const getResolvedOptions = (options: ?TusOptions): TusOptions => {
 };
 
 const createTusSender = (
-    uploader: UploaderType<UploaderCreateOptions>,
-    options: ?TusOptions,
-    trigger: TriggerMethod
-): {|getOptions: () => TusOptions, send: any|} => {
+    uploader: UploaderType,
+    options: TusOptions | null | undefined,
+    trigger: Trigger<unknown>
+): { getOptions: () => TusOptions, send: any } => {
     const resolvedOptions = getResolvedOptions(options);
     const tusState = initializeState(uploader, resolvedOptions);
 

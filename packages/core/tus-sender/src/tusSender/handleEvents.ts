@@ -1,4 +1,3 @@
-// @flow
 import { logger, triggerUpdater, getMerge, merge, isPlainObject } from "@rpldy/shared";
 import { UPLOADER_EVENTS } from "@rpldy/uploader";
 import { CHUNKING_SUPPORT, CHUNK_EVENTS, } from "@rpldy/chunked-sender";
@@ -6,16 +5,15 @@ import { removeResumable } from "../resumableStore";
 import { SUCCESS_CODES, TUS_EVENTS } from "../consts";
 import { getHeadersWithoutContentRange } from "./utils";
 
-import type { BatchItem } from "@rpldy/shared";
-import type { TriggerMethod } from "@rpldy/life-events";
-import type { UploaderCreateOptions, UploaderType } from "@rpldy/uploader";
+import type { BatchItem, Trigger } from "@rpldy/shared";
+import type { UploaderType } from "@rpldy/uploader";
 import type {
     ChunkStartEventData,
     ChunkFinishEventData,
     ChunkEventData,
 } from "@rpldy/chunked-sender";
 import type { TusState, State, TusOptions } from "../types";
-import type { ItemInfo, PartStartEventData, PartStartResponseData } from "./types";
+import type { ItemInfo, PartStartResponseData } from "./types";
 
 const mergeWithUndefined = getMerge({ undefinedOverwrites: true });
 
@@ -39,31 +37,32 @@ const forgetPersistedUrls = (item: BatchItem, itemInfo: ItemInfo, options: TusOp
     });
 };
 
-const getPartUpdatedRequest = (data: ChunkStartEventData, trigger: TriggerMethod) =>
-    (triggerUpdater<PartStartEventData>(trigger, TUS_EVENTS.PART_START, {
+const getPartUpdatedRequest = (data: ChunkStartEventData, trigger: Trigger<unknown>) =>
+    //the uploader's trigger is shared by all events, PART_START handlers return PartStartResponseData
+    (triggerUpdater(trigger as Trigger<PartStartResponseData>, TUS_EVENTS.PART_START, {
         url: data.url,
         item: data.item,
         headers: data.sendOptions?.headers || {},
         chunk: data.chunk,
-    }) as any as Promise<PartStartResponseData>)
-        .then((response: PartStartResponseData) => {
+    }) as Promise<PartStartResponseData | null | undefined>)
+        .then((response) => {
             let updated = data;
 
             if (response && isPlainObject(response)) {
-                const { headers: respHeaders, url: respUrl } = response as any;
+                const { headers: respHeaders, url: respUrl } = response;
 
-                updated = merge({}, data, {
+                updated = merge<object>({}, data, {
                     sendOptions: {
                         headers: respHeaders,
                     },
                     url: respUrl,
-                });
+                }) as ChunkStartEventData;
             }
 
             return updated;
         });
 
-const handleEvents = (uploader: UploaderType<UploaderCreateOptions>, tusState: TusState, trigger: TriggerMethod) => {
+const handleEvents = (uploader: UploaderType, tusState: TusState, trigger: Trigger<unknown>) => {
     if (CHUNKING_SUPPORT) {
         uploader.on(UPLOADER_EVENTS.ITEM_FINALIZE, (item) => {
             const { items, options } = tusState.getState(),
@@ -113,14 +112,14 @@ const handleEvents = (uploader: UploaderType<UploaderCreateOptions>, tusState: T
             });
 
             //merge the updated headers and url into the chunk upload data for this part so can be handed to user-land PART_START handlers
-            const chunkDataOverrides = mergeWithUndefined({}, data, {
+            const chunkDataOverrides = mergeWithUndefined<object>({}, data, {
                 sendOptions: {
                     sendWithFormData: false,
                     method: options.overrideMethod ? "POST" : PATCH,
                     headers,
                 },
                 url: uploadUrl,
-            });
+            }) as ChunkStartEventData;
 
             return getPartUpdatedRequest(chunkDataOverrides,  trigger);
         });

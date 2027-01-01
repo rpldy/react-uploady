@@ -1,4 +1,3 @@
-// @flow
 import { logger, request, merge } from "@rpldy/shared";
 import { safeSessionStorage } from "@rpldy/safe-storage";
 import {
@@ -7,13 +6,13 @@ import {
 	FD_STORAGE_PREFIX
 } from "./consts";
 
-import type { TusState, RequestResult } from "./types";
+import type { TusState, RequestResult, MandatoryTusOptions } from "./types";
 
 const getStorageKey = (url: string) => `${FD_STORAGE_PREFIX}${url}`;
 
 type ConverterFn = (extensions: string[], tusState: TusState) => void;
 
-const optionsConverter: { [string]: ConverterFn } = {
+const optionsConverter: Record<string, ConverterFn> = {
 	[KNOWN_EXTENSIONS.CONCATENATION]: (extensions: string[], tusState: TusState) => {
 		const parallel = tusState.getState().options.parallel;
 
@@ -50,7 +49,7 @@ const optionsConverter: { [string]: ConverterFn } = {
 	},
 };
 
-const processResponse = (tusState: TusState, extensions: ?string, version: ?string): void => {
+const processResponse = (tusState: TusState, extensions: string | null | undefined, version: string | null | undefined): void => {
 	const { options } = tusState.getState();
 
 	if (extensions) {
@@ -63,7 +62,7 @@ const processResponse = (tusState: TusState, extensions: ?string, version: ?stri
 
 			if (updatedOptions) {
 				tusState.updateState((state) => {
-					state.options = merge({}, state.options, updatedOptions);
+					state.options = merge({}, state.options, updatedOptions) as MandatoryTusOptions;
 				});
 			}
 		} else {
@@ -95,7 +94,7 @@ const handleResponse = (pXhr: Promise<XMLHttpRequest>, url: string, tusState: Tu
         .catch((error) => {
             logger.debugLog(`tusSender.featureDetection: failed to retrieve data from server`, error);
         })
-        .then((response: ?XMLHttpRequest) => {
+        .then((response: XMLHttpRequest | void) => {
             if (response && ~SUCCESS_CODES.indexOf(response.status)) {
                 const tusExtensions = response.getResponseHeader("Tus-Extension");
                 const tusVersion = response.getResponseHeader("Tus-Resumable");
@@ -112,7 +111,7 @@ const handleResponse = (pXhr: Promise<XMLHttpRequest>, url: string, tusState: Tu
             }
         });
 
-export const requestFeaturesFromServer = (url: string, tusState: TusState): {|abort: () => boolean, request: Promise<void>|} => {
+export const requestFeaturesFromServer = (url: string, tusState: TusState): { abort: () => boolean, request: Promise<void> } => {
 	const { options } = tusState.getState();
 
 	const pXhr = request(url, null, {
@@ -131,7 +130,7 @@ export const requestFeaturesFromServer = (url: string, tusState: TusState): {|ab
 	};
 };
 
-const handleStoredValue = (url: string, tusState: TusState, storedFd: string): ?RequestResult<void> => {
+const handleStoredValue = (url: string, tusState: TusState, storedFd: string): RequestResult<void> | null | undefined => {
 	let parsed;
 
 	try {
@@ -156,7 +155,7 @@ const handleStoredValue = (url: string, tusState: TusState, storedFd: string): ?
 		requestFeaturesFromServer(url, tusState);
 };
 
-const featureDetection = (url: string, tusState: TusState): ?RequestResult<void> => {
+const featureDetection = (url: string, tusState: TusState): RequestResult<void> | null | undefined => {
     let result;
     const { options, featureDetection } = tusState.getState();
 

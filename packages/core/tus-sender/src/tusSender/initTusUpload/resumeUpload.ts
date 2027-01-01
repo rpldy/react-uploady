@@ -4,7 +4,7 @@ import { SUCCESS_CODES, TUS_EVENTS } from "../../consts";
 import { removeResumable } from "../../resumableStore";
 
 import type { BatchItem, Trigger } from "@rpldy/shared";
-import type { InitData, InitUploadResult, ResumeStartEventData, ResumeStartEventResponse } from "../types";
+import type { InitData, InitUploadResult, ResumeStartEventResponse } from "../types";
 import type { State, TusState, TusOptions } from "../../types";
 
 const mergeWithUndefined = getMerge({ undefinedOverwrites: true });
@@ -44,7 +44,7 @@ const resumeWithDelay = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
     parallelIdentifier: string | null | undefined,
     attempt: number
 ) =>
@@ -70,7 +70,7 @@ const handleResumeResponse = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
     parallelIdentifier: string | null | undefined,
     attempt: number
 ) => {
@@ -99,19 +99,21 @@ const getUpdatedRequest = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: Trigger<any>
+    trigger: Trigger<unknown>
 ): Promise<UpdatedRequestResult> => {
     const { options } = tusState.getState();
 
-    return (triggerUpdater<ResumeStartEventData>(trigger, TUS_EVENTS.RESUME_START, {
+    //the uploader's trigger is shared by all events, RESUME_START handlers return ResumeStartEventResponse
+    return (triggerUpdater(trigger as Trigger<ResumeStartEventResponse | boolean>, TUS_EVENTS.RESUME_START, {
         url,
         item: unwrap(item),
         resumeHeaders: unwrap(options.resumeHeaders),
-    }) as any as Promise<ResumeStartEventResponse>)
-        .then((response: ResumeStartEventResponse | boolean) => {
+    }) as Promise<ResumeStartEventResponse | boolean | null | undefined>)
+        .then((response) => {
             let result: XhrPromise | undefined;
 
-            const updatedData = typeof response === "boolean" ? (response === false ? { stop: true } : {}) : ((response as any) || {});
+            const updatedData: ResumeStartEventResponse & { stop?: boolean } =
+                typeof response === "boolean" ? (response === false ? { stop: true } : {}) : (response || {});
 
             if (updatedData.stop) {
                 logger.debugLog(`tusSender.resume: received false from TUS RESUME_START event - cancelling resume attempt for item: ${item.id}`);
@@ -136,7 +138,7 @@ const makeResumeRequest = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
     parallelIdentifier: string | null | undefined,
     attempt: number
 ): InitUploadResult => {
@@ -196,7 +198,7 @@ const resumeUpload = (
     item: BatchItem,
     url: string,
     tusState: TusState,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
     parallelIdentifier?: string | null
 ): InitUploadResult =>
     makeResumeRequest(item, url, tusState, trigger, parallelIdentifier, 0);

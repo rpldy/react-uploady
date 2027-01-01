@@ -13,7 +13,7 @@ import type {
     ChunkEventData,
 } from "@rpldy/chunked-sender";
 import type { TusState, State, TusOptions } from "../types";
-import type { ItemInfo, PartStartEventData, PartStartResponseData } from "./types";
+import type { ItemInfo, PartStartResponseData } from "./types";
 
 const mergeWithUndefined = getMerge({ undefinedOverwrites: true });
 
@@ -37,18 +37,19 @@ const forgetPersistedUrls = (item: BatchItem, itemInfo: ItemInfo, options: TusOp
     });
 };
 
-const getPartUpdatedRequest = (data: ChunkStartEventData, trigger: Trigger<any>) =>
-    (triggerUpdater<PartStartEventData>(trigger, TUS_EVENTS.PART_START, {
+const getPartUpdatedRequest = (data: ChunkStartEventData, trigger: Trigger<unknown>) =>
+    //the uploader's trigger is shared by all events, PART_START handlers return PartStartResponseData
+    (triggerUpdater(trigger as Trigger<PartStartResponseData>, TUS_EVENTS.PART_START, {
         url: data.url,
         item: data.item,
         headers: data.sendOptions?.headers || {},
         chunk: data.chunk,
-    }) as any as Promise<PartStartResponseData>)
-        .then((response: PartStartResponseData) => {
+    }) as Promise<PartStartResponseData | null | undefined>)
+        .then((response) => {
             let updated = data;
 
             if (response && isPlainObject(response)) {
-                const { headers: respHeaders, url: respUrl } = response as any;
+                const { headers: respHeaders, url: respUrl } = response;
 
                 updated = merge<object>({}, data, {
                     sendOptions: {
@@ -61,7 +62,7 @@ const getPartUpdatedRequest = (data: ChunkStartEventData, trigger: Trigger<any>)
             return updated;
         });
 
-const handleEvents = (uploader: UploaderType, tusState: TusState, trigger: Trigger<any>) => {
+const handleEvents = (uploader: UploaderType, tusState: TusState, trigger: Trigger<unknown>) => {
     if (CHUNKING_SUPPORT) {
         uploader.on(UPLOADER_EVENTS.ITEM_FINALIZE, (item) => {
             const { items, options } = tusState.getState(),

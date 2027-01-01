@@ -16,7 +16,7 @@ import type {
 import type { UploaderType } from "@rpldy/uploader";
 import type { RequestResult, TusState } from "../types";
 
-const getChunkedSender = (tusState: TusState, trigger: Trigger<any>): ChunkedSender =>
+const getChunkedSender = (tusState: TusState, trigger: Trigger<unknown>): ChunkedSender =>
     createChunkedSender(tusState.getState().options, trigger);
 
 const doUpload = (
@@ -26,7 +26,7 @@ const doUpload = (
 	onProgress: OnProgress,
 	tusState: TusState,
 	fdRequest: RequestResult<void> | null | undefined,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
 ) => {
 	let tusAbort: (() => boolean) | undefined;
 
@@ -57,7 +57,7 @@ const doUpload = (
 const getTusSend = (
     uploader: UploaderType,
     tusState: TusState,
-    trigger: Trigger<any>
+    trigger: Trigger<unknown>
 ): SendMethod<ChunkedSendOptions> | SendMethod<SendOptions> => {
     const tusSend = (
         items: BatchItem[],

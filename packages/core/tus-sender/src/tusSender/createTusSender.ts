@@ -47,7 +47,7 @@ const getResolvedOptions = (options?: TusOptions | null): MandatoryTusOptions =>
 const createTusSender = (
     uploader: UploaderType,
     options: TusOptions | null | undefined,
-    trigger: Trigger<any>
+    trigger: Trigger<unknown>
 ): { getOptions: () => TusOptions, send: any } => {
     const resolvedOptions = getResolvedOptions(options);
     const tusState = initializeState(uploader, resolvedOptions);

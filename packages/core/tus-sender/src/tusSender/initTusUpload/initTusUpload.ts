@@ -16,7 +16,7 @@ const initTusUpload =  (items: BatchItem[],
                         onProgress: OnProgress,
                         tusState: TusState,
                         chunkedSender: ChunkedSender,
-                        trigger: Trigger<any>,
+                        trigger: Trigger<unknown>,
                         parallelIdentifier: string | null | undefined = null,
                         orgItemId: string | null | undefined = null,
 ): InitRequestResult => {

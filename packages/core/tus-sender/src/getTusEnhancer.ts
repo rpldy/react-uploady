@@ -7,7 +7,7 @@ import type { TusOptions } from "./types";
 
 const getTusEnhancer = (options?: TusOptions): UploaderEnhancer => {
     //return uploader enhancer
-    return (uploader: UploaderType, trigger: Trigger<any>): UploaderType => {
+    return (uploader: UploaderType, trigger: Trigger<unknown>): UploaderType => {
         const sender = createTusSender(uploader, options, trigger);
         uploader.update({ send: sender.send });
 

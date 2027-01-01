@@ -54,7 +54,7 @@ const issueParallelRequestsForItem = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     parallelChunkSender: ChunkedSender,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
 ) => {
     return parts.map((pp) =>
         initTusUpload(
@@ -82,7 +82,7 @@ const createParallelUpload = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     tusState: TusState,
-    trigger: Trigger<any>
+    trigger: Trigger<unknown>
 ): InitRequestResult => {
     const { options } = tusState.getState();
     const parallels = +options.parallel;
@@ -134,7 +134,7 @@ const resumeParallelUpload = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     tusState: TusState,
-    trigger: Trigger<any>
+    trigger: Trigger<unknown>
 ): InitRequestResult => {
     const resumeReq = resumeUpload(item, persistedUrl, tusState, trigger);
     let afterResumeParallelAbort: (() => boolean) | undefined;
@@ -178,7 +178,7 @@ const initParallelTusUpload = (
     sendOptions: ChunkedSendOptions,
     onProgress: OnProgress,
     tusState: TusState,
-    trigger: Trigger<any>,
+    trigger: Trigger<unknown>,
 ): InitRequestResult => {
     const { options } = tusState.getState();
     const item = items[0];

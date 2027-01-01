@@ -196,7 +196,7 @@ Follows the internal dependency graph; each step only depends on packages above 
 - **Name mismatch**: the old `.d.ts` exported `RetryBatchMethod`, while the Flow `index` exported `BatchRetryMethod`. `retry-hooks`' `.d.ts` uses the first name and its Flow source the second. Both are exported now, with `RetryBatchMethod = BatchRetryMethod`. A probe of `retry-hooks/types` with `skipLibCheck: false` compiles, and a negative assignment to `RetryBatchMethod` fails, so the type isn't `any`.
 - **Flow stub** holds the Flow `types.js` method types, the consts, and `retryEnhancer` as `UploaderEnhancer<UploaderCreateOptions>` (retry-hooks re-exports it). `@rpldy/retry` previously resolved through `main:dev`; it now has a `module.name_mapper`.
 - **API gate**: nothing removed. `RetryMethod`'s parameter is named `itemId` (was `id`). Newly public names, already exported at runtime or by the Flow `index`: the value `RETRY_EXT` and the type `BatchRetryMethod`. The type test is unchanged apart from its import path.
-- **Coverage**: 100% of lines (54/54) and functions (17/17). Branches are 17/18; the uncovered one is `onItemFinalized`'s not-failed path. The Flow source also left 1 branch uncovered (9/10). The instrumented totals differ, as in step 5.
+- **Coverage**: 100% of lines (54/54) and functions (17/17). Branches are 17/18; the uncovered one is `onItemFinalized`'s not-failed path (the tests only finalize `ERROR`/`ABORTED` items). The Flow source also left 1 branch uncovered (9/10), but lcov reports it on a function-signature line, so the mapping is off. The instrumented totals differ, as in step 5; not root-caused.
 
 ## Step 11: cleanup (1 PR)
 
